@@ -99,7 +99,7 @@ Qed.
 
 Lemma lambdax_lambdaxgc: forall t u, t →lx u -> t →lxgc u.
 Proof.
-  apply ctx_mono. intros a b H. inversion H as [a' b' H'|a' b' H']; subst.
-  - apply union_left. assumption.
-  - apply union_right. destruct H' as [t t' u u' H1 H2 H3]. apply aeq_rule_step with t' u'; auto using scx_gcx.
+  apply ctx_mono. intros a b H. destruct H as [H'|H'].
+  - left. assumption.
+  - right. destruct H' as [t t' u u' H1 H2 H3]. apply aeq_rule_step with t' u'; auto using scx_gcx.
 Qed.

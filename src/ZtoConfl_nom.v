@@ -70,11 +70,11 @@ Proof. intros t u H. apply aeq_rule_step with t u; auto using aeq_refl. Qed.
 Lemma aeq_rule_union (R1 R2: Rel n_sexp): forall t u, aeq_rule (R1 !_! R2) t u <-> (aeq_rule R1 !_! aeq_rule R2) t u.
 Proof.
   intros t u. split.
-  - intros [t0 t' u0 u' H1 H2 H3]. inversion H2; subst.
-    + apply union_left. apply aeq_rule_step with t' u'; assumption.
-    + apply union_right. apply aeq_rule_step with t' u'; assumption.
-  - intro H. inversion H as [a b H'|a b H']; subst; destruct H' as [t0 t' u0 u' H1 H2 H3];
-      apply aeq_rule_step with t' u'; auto; [apply union_left|apply union_right]; assumption.
+  - intros [t0 t' u0 u' H1 H2 H3]. destruct H2 as [H2|H2].
+    + left. apply aeq_rule_step with t' u'; assumption.
+    + right. apply aeq_rule_step with t' u'; assumption.
+  - intro H. destruct H as [H'|H']; destruct H' as [t0 t' u0 u' H1 H2 H3];
+      apply aeq_rule_step with t' u'; auto; [left|right]; assumption.
 Qed.
 (* end hide *)
 
@@ -91,14 +91,14 @@ Lemma ctx_union (R1 R2: Rel n_sexp): forall t u, ctx (R1 !_! R2) t u <-> (ctx R1
 Proof.
   intros t u. split.
   - intro H. induction H.
-    + inversion H; subst; [apply union_left|apply union_right]; apply step_redex; assumption.
-    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_abs; assumption.
-    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_app_left; assumption.
-    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_app_right; assumption.
-    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_sub_out; assumption.
-    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_sub_in; assumption.
+    + destruct H as [H|H]; [left|right]; apply step_redex; assumption.
+    + destruct IHctx as [IHctx|IHctx]; [left|right]; apply step_n_abs; assumption.
+    + destruct IHctx as [IHctx|IHctx]; [left|right]; apply step_n_app_left; assumption.
+    + destruct IHctx as [IHctx|IHctx]; [left|right]; apply step_n_app_right; assumption.
+    + destruct IHctx as [IHctx|IHctx]; [left|right]; apply step_n_sub_out; assumption.
+    + destruct IHctx as [IHctx|IHctx]; [left|right]; apply step_n_sub_in; assumption.
   - intro H. inversion H; subst; eapply ctx_mono; try eassumption; intros a b Hab;
-      [apply union_left|apply union_right]; assumption.
+      [left|right]; assumption.
 Qed.
 
 Lemma refltrans_n_app_left {R: Rel n_sexp}: forall t1 t1' t2, (refltrans (ctx R) t1 t1') -> refltrans (ctx R) (n_app t1 t2) (n_app t1' t2).

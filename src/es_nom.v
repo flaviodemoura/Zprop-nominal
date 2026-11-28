@@ -157,15 +157,15 @@ Notation "t ↠es u" := (refltrans es_red t u) (at level 60).
 
 (* begin hide *)
 Lemma b_rule: forall t u, t →b u -> t →es u.
-Proof. intros t u. apply ctx_mono. intros. apply union_left. assumption. Qed.
+Proof. intros t u. apply ctx_mono. intros. left. assumption. Qed.
 
 Lemma s_rule: forall t u, t →s u -> t →es u.
-Proof. intros t u. apply ctx_mono. intros. apply union_right. assumption. Qed.
+Proof. intros t u. apply ctx_mono. intros. right. assumption. Qed.
 (* end hide *)
 
 Lemma es_union: forall t u, t →es u <-> (t →b u \/ t →s u).
 Proof.
-  intros t u. unfold es_red. rewrite ctx_union. rewrite union_or. reflexivity.
+  intros t u. unfold es_red. rewrite ctx_union. reflexivity.
 Qed.
 
 (* begin hide *)
@@ -433,8 +433,8 @@ Lemma es_Z_comp_aeq: Z_comp_aeq es_red.
 Proof.
   unfold Z_comp_aeq. exists s_ctx, betax_ctx, P, B. split.
   - intros t1 t2; split.
-    + intro Hes. apply union_or. apply es_union in Hes. tauto.
-    + intro Hunion. inversion Hunion; subst.
+    + intro Hes. apply es_union in Hes. unfold Relation_Operators.union. tauto.
+    + intros [Hs|Hb].
       * apply s_rule. assumption.
       * apply b_rule. assumption.
   - split.

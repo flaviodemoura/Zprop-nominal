@@ -11,26 +11,14 @@ compositional Z property implies the Z property, which implies confluence
 The nominal instance, where [A] is the type of terms and [eqv] is
 $\alpha$-equivalence, is in [ZtoConfl_nom]. *)
 
-Definition Rel (A: Type) := A -> A -> Prop.
+From Stdlib Require Import Relation_Definitions Relation_Operators.
+
+(** Relations and their union are those of the standard library:
+[relation A] is [A -> A -> Prop], and [union A R1 R2 x y] is [R1 x y \/ R2 x y]. *)
+Notation Rel := relation (only parsing).
+Notation "R1 !_! R2" := (union _ R1 R2) (at level 40).
 
 (* begin hide *)
-Inductive union {A} (red1 red2: Rel A) : Rel A :=
-| union_left: forall t1 t2, red1 t1 t2 -> union red1 red2 t1 t2
-| union_right: forall t1 t2, red2 t1 t2 -> union red1 red2 t1 t2.
-Notation "R1 !_! R2" := (union R1 R2) (at level 40).
-
-Lemma union_or {A}: forall (r1 r2: Rel A) (t1 t2: A), (r1 !_! r2) t1 t2 <-> (r1 t1 t2) \/ (r2 t1 t2).
-Proof.
-  intros r1 r2 t1 t2; split.
-  - intro Hunion. inversion Hunion; subst; [left|right]; assumption.
-  - intros [H|H]; [apply union_left|apply union_right]; assumption.
-Qed.
-
-Lemma union_comm {A}: forall (r1 r2: Rel A) (t1 t2: A), (r1 !_! r2) t1 t2 -> (r2 !_! r1) t1 t2.
-Proof.
-  intros r1 r2 t1 t2 H. inversion H; subst; [apply union_right|apply union_left]; assumption.
-Qed.
-
 Definition comp {A} (f1 f2: A -> A) := fun x:A => f1 (f2 x).
 Notation "f1 # f2" := (comp f1 f2) (at level 40).
 (* end hide *)
@@ -72,7 +60,7 @@ Qed.
 
 Lemma refltrans_union: forall (R R': Rel A) (t1 t2: A), refltrans R t1 t2 -> refltrans (R !_! R') t1 t2.
 Proof.
-  intros R R'. apply refltrans_mono. intros. apply union_left. assumption.
+  intros R R'. apply refltrans_mono. intros. left. assumption.
 Qed.
 
 Lemma refltrans_union_equiv: forall (R R1 R2: Rel A), (forall (t1 t2: A), (R t1 t2 <-> (R1 !_! R2) t1 t2)) -> forall (t1 t2: A), refltrans (R1 !_! R2) t1 t2 -> refltrans R t1 t2.
@@ -163,14 +151,14 @@ Theorem Z_comp_implies_Z_prop: forall R, Z_comp R -> Z_prop R.
 Proof.
   intros R HZ_comp. unfold Z_comp, Z_prop in *. destruct HZ_comp as [R1 [R2 [f1 [f2 [Hunion [H1 [H2 [H3 [H4 H5]]]]]]]]]. unfold f_is_weak_Z in H5. exists (f2 # f1). unfold comp in *. split.
   - unfold f_is_Z. intros t1 t2 HR. split.
-    + apply Hunion in HR. inversion HR; subst.
+    + apply Hunion in HR. destruct HR as [HR|HR].
       * apply refltrans_composition with (f2 (f1 t2)).
         ** apply refltrans_composition with (f1 t2).
            *** apply refltrans_union_equiv with R1 R2; [apply Hunion | apply refltrans_union; apply H3].
            *** apply H4 with t2. reflexivity.
         ** apply refl. apply eqv_sym. apply H1. assumption.
       * apply H5. assumption.
-    + apply Hunion in HR. inversion HR; subst.
+    + apply Hunion in HR. destruct HR as [HR|HR].
       * apply refl. apply H1. assumption.
       * apply H5. assumption.
   - intros t1 t2 Heqv. apply H2. assumption.
