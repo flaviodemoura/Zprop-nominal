@@ -24,7 +24,8 @@ The Rocq files are written in a literate style: the coqdoc comments in them are 
 │   ├── msubst.v          Metasubstitution and its properties (incl. the Substitution Lemma)
 │   ├── ZtoConfl_nom.v    Z property and compositional Z property modulo α, and confluence
 │   ├── lx_nom.v          The λx-calculus and its confluence proof
-│   └── Metalib/          Copy of the Metalib library (atoms, finite sets, tactics)
+│   └── Metalib/          Copy of the Metalib library (atoms, finite sets, tactics),
+│                         with its licenses (LICENSE: MIT; LICENSE.LGPL-2.1)
 ├── latex/                The paper
 │   ├── sbmf2026.tex      Main LaTeX file (includes the generated *.v.tex files)
 │   ├── report.bib        Bibliography
@@ -84,5 +85,20 @@ make clean       # also removes the compiled Rocq files and CoqMakefile
 
 This project is distributed under the MIT License; see [`LICENSE`](LICENSE).
 
-The files in `src/Metalib/` come from the Metalib library and keep their own
-copyright and MIT License notices (see the headers of those files).
+The files in `src/Metalib/` are a copy of the `Metalib/` directory of the
+[Metalib library](https://github.com/plclub/metalib), taken from commit
+[`120530e`](https://github.com/plclub/metalib/tree/120530e2255ed7fdcd29abafb5b9eacfb5e14ad1/Metalib)
+(2025-03-25). They keep their own licenses and notices:
+
+- `CoqFSetDecide.v` and `CoqFSetInterface.v` derive from the Coq standard
+  library (with tweaks by Brian Aydemir) and are distributed under the GNU
+  Lesser General Public License version 2.1; see
+  [`src/Metalib/LICENSE.LGPL-2.1`](src/Metalib/LICENSE.LGPL-2.1). They are
+  unchanged with respect to Metalib, except for one trailing space removed in
+  `CoqFSetInterface.v`.
+- All the other files are distributed under the MIT License of Metalib; see
+  [`src/Metalib/LICENSE`](src/Metalib/LICENSE). Some of them were adapted to
+  Rocq 9: in `CoqListFacts.v` and `CoqUniquenessTacEx.v` the imports use
+  `From Stdlib` instead of `From Coq`, the proof scripts in `MetatheoryAtom.v`
+  were restructured with bullets, and blank lines and comments were added to
+  `Metatheory.v` and `MetatheoryAtom.v`.

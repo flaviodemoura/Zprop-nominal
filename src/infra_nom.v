@@ -8,72 +8,42 @@ Require Import PeanoNat.
 
 Lemma in_or_notin: forall x s, x `in` s \/ x `notin` s.
 Proof.
-  intros. pose proof notin_diff_1. specialize (H x s s).
-  rewrite AtomSetProperties.diff_subset_equal in H.
-  - apply or_comm. apply H. apply notin_empty_1.
-  - reflexivity.
+  intros; fsetdec.
 Qed.
 
 Lemma diff_remove_2: forall x y s, x <> y -> x `notin` remove y s -> x `notin` s.
 Proof.
-  intros. default_simp.
+  intros; fsetdec.
 Qed. 
 
 Lemma remove_singleton_empty: forall x, remove x (singleton x) [=] empty.
 Proof.
-  intros. rewrite AtomSetProperties.singleton_equal_add. rewrite AtomSetProperties.remove_add.
-  - reflexivity.
-  - apply notin_empty_1.
+  intros; fsetdec. 
 Qed.
   
-Lemma remove_singleton: forall t1 t2, remove t1 (singleton t1) [=] remove t2 (singleton t2).
+Lemma remove_singleton: forall x y, remove x (singleton x) [=] remove y (singleton y).
 Proof.
-  intros t1 t2. repeat rewrite remove_singleton_empty. reflexivity.
+  intros; fsetdec. 
 Qed.
 
 Lemma notin_singleton_is_false: forall x, x `notin` (singleton x) -> False.
 Proof.
-  intros. intros. apply notin_singleton_1 in H. contradiction.
+  intros; fsetdec. 
 Qed.
 
 Lemma double_remove: forall x s, remove x (remove x s) [=] remove x s.
 Proof.
-  intros. pose proof AtomSetProperties.remove_equal.
-  assert (x `notin` remove x s). apply AtomSetImpl.remove_1. reflexivity.
-  specialize (H (remove x s) x). apply H in H0. assumption.
+  intros; fsetdec. 
 Qed.
 
 Lemma remove_symmetric: forall x y s, remove x (remove y s) [=] remove y (remove x s).
 Proof.
-  intros. split.
-  - intros. case (a == x); intros; case (a == y); intros; subst. apply AtomSetImpl.remove_3 in H.
-    + rewrite double_remove. assumption.
-    + apply remove_iff in H. inversion H. contradiction.
-    + apply remove_iff in H. inversion H. apply remove_iff in H0. inversion H0. contradiction.
-    + pose proof H. apply AtomSetImpl.remove_3 in H. apply AtomSetImpl.remove_2.
-      * symmetry; assumption.
-      * apply AtomSetImpl.remove_2.
-        ** symmetry; assumption.
-        ** apply AtomSetImpl.remove_3 in H. assumption.
-  - intros. case (a == x); intros; case (a == y); intros; subst.
-    + apply AtomSetImpl.remove_3 in H. rewrite double_remove. assumption.
-    + apply remove_iff in H. inversion H. apply remove_iff in H0. inversion H0. contradiction.
-    + apply remove_iff in H. inversion H. contradiction.
-    + pose proof H. apply AtomSetImpl.remove_3 in H. apply AtomSetImpl.remove_2.
-      * symmetry; assumption.
-      * apply AtomSetImpl.remove_2.
-        ** symmetry; assumption.
-        ** apply AtomSetImpl.remove_3 in H. assumption.
+  intros; fsetdec. 
 Qed.
 
 Lemma remove_empty: forall x, remove x empty [=] empty.
 Proof.
-  intros. pose proof notin_empty. specialize (H x). apply AtomSetProperties.remove_equal in H. assumption.
-Qed.
-
-Lemma diff_remove: forall x y s, x <> y -> x `notin` s -> x `notin` remove y s.
-Proof.
-  intros. apply notin_remove_2. assumption.
+  intros; fsetdec. 
 Qed.
 (* end hide *)
 
@@ -143,13 +113,14 @@ Definition vswap (x:atom) (y:atom) (z:atom) := if (z == x) then y else if (z == 
 
 Lemma vswap_id: forall x y, vswap x x y = y.
 Proof.
-  intros. unfold vswap. case (y == x); intros; subst; reflexivity. 
+  intros x y. unfold vswap. case (y == x); intros; subst; reflexivity. 
 Qed.
 
+(* tbr
 Lemma vswap_in: forall x y z, vswap x y z = x \/ vswap x y z = y \/  vswap x y z = z.
 Proof.
   intros x y z. unfold vswap. default_simp.
-Qed.
+Qed. *)
 
 Lemma vswap_eq: forall x y z w, vswap x y z = vswap x y w <-> z = w.
 Proof.
@@ -165,26 +136,29 @@ Proof.
   - intros Hneq Heq. subst. contradiction.
 Qed.
 
+(* tbr 
 Lemma vswap_id': forall x y, vswap x y x = y.
 Proof.
   intros x y. unfold vswap. rewrite eq_dec_refl. reflexivity.
-Qed.
+Qed. 
 
 Lemma vswap_id'': forall x y, vswap x y y = x.
 Proof.
   intros x y. unfold vswap. rewrite eq_dec_refl. case (y == x) eqn: Hyx.
   - assumption.
   - reflexivity.
-Qed.
+Qed. *)
 
 Lemma vswap_not: forall x y z, x <> z -> y <> z -> vswap x y z = z.
 Proof.
   intros x y z H1 H2. unfold vswap. default_simp.
 Qed.
+
+(* tbr 
 Lemma vswap_equivariance : forall v x y z w, vswap x y (vswap z w v) = vswap (vswap x y z) (vswap x y w) (vswap x y v).
 Proof.
   intros; unfold vswap; case(v == z); case (w == x); default_simp.
-Qed.
+Qed. *)
 (* end hide *)
 
 (** ** An Explicit Substitution Operator *)
@@ -225,6 +199,7 @@ Fixpoint size (t : n_sexp) : nat :=
   | n_sub t1 x t2 => 1 + size t1 + size t2
   end.
 
+(* tbr 
 Lemma n_sexp_size: forall t, size t > 0.
 Proof.
   induction t.
@@ -232,7 +207,7 @@ Proof.
   - simpl. auto.
   - simpl. lia.
   - simpl. lia.
-Qed.    
+Qed.   *) 
 
 Fixpoint swap (x:atom) (y:atom) (t:n_sexp) : n_sexp :=
   match t with
@@ -269,10 +244,11 @@ Proof.
   intros. induction t; simpl in *; unfold vswap in *; default_simp.
 Qed.
 
+(* tbr
 Lemma swap_comm: forall t x y x' y', x <> x' -> y <> y' -> x <> y'-> y <> x' -> swap x y (swap x' y' t) = swap x' y' (swap x y t). 
 Proof.
   induction t; simpl in *; unfold vswap in *; default_simp.
-Qed.
+Qed. *)
 
 Lemma swap_involutive : forall t x y, swap x y (swap x y t) = t.
 Proof.
@@ -284,10 +260,11 @@ Proof.
   induction t; intros; simpl; unfold vswap; default_simp.
 Qed.
 
+(* tbr
 Lemma shuffle_swap' : forall w y n z, w <> z -> y <> z -> (swap w y (swap y z n)) = (swap z w (swap y w n)).
 Proof.
   induction n; intros; simpl; unfold vswap; default_simp.
-Qed.
+Qed. *)
 
 Lemma swap_equivariance : forall t x y z w, swap x y (swap z w t) = swap (vswap x y z) (vswap x y w) (swap x y t).
 Proof.
@@ -443,6 +420,7 @@ Proof.
     + apply notin_union_2 in Hfv. apply IHt1; assumption. 
 Qed.
 
+(* tbr
 Lemma notin_fv_nom_remove_swap: forall t x y z, vswap x y z `notin` fv_nom (swap x y t) -> z `notin` fv_nom t.
 Proof.
   induction t as [w | t1 w IH | t1 t2 IH1 IH2 | t1 t2 w IH2 IH1 ] using n_sexp_induction.
@@ -466,7 +444,7 @@ Proof.
            *** reflexivity.
            *** assumption.
     + apply IH2 with x y. apply notin_union_2 in Hfv. assumption.
-Qed.        
+Qed.        *)
 
 Lemma swap_remove_reduction: forall x y t, remove x (remove y (fv_nom (swap y x t))) [=] remove x (remove y (fv_nom t)).
 Proof.
@@ -558,6 +536,7 @@ Proof. (** %\noindent {\bf Proof.}% The proof is by induction on the structure o
     + apply IHt2. apply Hfv.
 Qed.
 
+(* tbr
 Lemma n_sexp_size_induction_P: forall P: n_sexp -> Prop,
   (forall x, (forall y, size y < size x -> P y) -> P x) -> forall z, P z.
 Proof.
@@ -575,7 +554,7 @@ intro z. case z eqn:H'.
   - intro H''. apply IH. intros y Hsize. apply (H (size y)).
     + simpl in *. subst. assumption.
     + reflexivity.
-Qed.
+Qed. *)
 
 Lemma n_sexp_size_induction: forall P : n_sexp -> Prop, (forall x, P (n_var x)) ->
                                                      (forall t1 z, (forall t1', size t1' < size (n_abs z t1) -> P t1') -> P (n_abs z t1)) ->

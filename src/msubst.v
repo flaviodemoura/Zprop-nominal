@@ -113,6 +113,7 @@ Proof.
     + destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y t)) (singleton x)))). apply aeq_refl.
 Qed.
 
+(* tbr
 Lemma aeq_m_subst_sub: forall t1 t2 u x y, {x := u}(n_sub t1 y t2) =α if (x == y) then (n_sub t1 y ({x := u}t2)) else let (z,_) := atom_fresh (fv_nom u `union` fv_nom (n_sub t1 y t2) `union` {{x}}) in n_sub ({x := u}(swap y z t1)) z ({x := u}t2).
 Proof.
   intros. destruct (x == y).
@@ -120,7 +121,7 @@ Proof.
   - unfold m_subst. rewrite subst_rec_fun_equation. destruct (x == y).
     + simpl. contradiction.
     + simpl. destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_sub t1 y t2)) (singleton x)))). apply aeq_refl.
-Qed.
+Qed. *)
 
 Lemma m_subst_abs_eq: forall u x t, {x := u}(n_abs x t) = n_abs x t.
 Proof.

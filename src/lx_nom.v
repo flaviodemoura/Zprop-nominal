@@ -111,7 +111,6 @@ The propagation of a substitution through an abstraction is split into three rul
 
 To summarize the notation, ${\to_x} = {\to_{var}} \cup {\to_{gc}} \cup {\to_{abs1}} \cup {\to_{abs2}} \cup {\to_{abs3}} \cup {\to_{app}}$ and ${\to_{lx}} = {\to_b} \cup {\to_x}$.
 
-Our goal is to prove that $\to_{lx}$ is confluent. To this end, we show that it satisfies the compositional Z property, which is a sufficient condition for confluence. 
 *)
 
 (* begin hide *)
@@ -150,6 +149,53 @@ Inductive lambdax: Rel n_sexp :=
 Notation "t →lx u" := (lambdax t u) (at level 60).
 Notation "t ↠lx u" := (refltrans lambdax t u) (at level 60).
 
+Lemma lambdax_kstep: forall t u, t →lx u -> kstep (fun a b => betax a b \/ scx a b) t u.
+Proof.
+  intros t u Hs. destruct Hs as [t0 u0 H|t0 u0 H]; unfold betax_ctx, scx_ctx in H; apply ctx_aeq_out.
+  - apply ctx_mono with betax_aeq; [|exact H]. intros a b Hab.
+    destruct Hab as [x1 x2 x3 x4 H1 H2 H3]. exists x2, x4. auto.
+  - apply ctx_mono with scx_aeq; [|exact H]. intros a b Hab.
+    destruct Hab as [x1 x2 x3 x4 H1 H2 H3]. exists x2, x4. auto.
+Qed.
+
+Lemma kstep_lambdax: forall t u, kstep (fun a b => betax a b \/ scx a b) t u -> t ↠lx u.
+Proof.
+  intros t u [a [b [H1 [H2 H3]]]]. apply rtrans_aeq with a; auto.
+  apply rtrans with b; [|apply refl; auto].
+  clear H1 H3. induction H2.
+  - destruct H as [H|H]; [apply b_rule|apply x_rule]; apply step_redex.
+    + apply betax_aeq_step with t1 t2; auto using aeq_refl.
+    + apply scx_aeq_step with t1 t2; auto using aeq_refl.
+  - destruct IHctx; [apply b_rule|apply x_rule]; apply step_n_abs; auto.
+  - destruct IHctx; [apply b_rule|apply x_rule]; apply step_n_app_left; auto.
+  - destruct IHctx; [apply b_rule|apply x_rule]; apply step_n_app_right; auto.
+  - destruct IHctx; [apply b_rule|apply x_rule]; apply step_n_sub_out; auto.
+  - destruct IHctx; [apply b_rule|apply x_rule]; apply step_n_sub_in; auto.
+Qed.
+(* end hide *)
+
+(** In our definition, the $\alpha$-equivalence is applied at the redex, inside the contextual closure, and $\tto_{lx}$ is the reflexive-transitive closure of $\to_{lx}$ modulo $\alpha$-equivalence, i.e., a reduction sequence may also contain $\alpha$-steps (%\rocqsrc*{ZtoConfl_nom.refltrans}{\coqdocinductive{refltrans}}%). In the literature, e.g. %\cite{kesnerTheoryCalculiExplicit2007}%, the $\alpha$-equivalence is usually taken out of the contextual closure: $t \to u$ if and only if $t =_\alpha t' \to u' =_\alpha u$, where $t' \to u'$ is the contextual closure of the rules on raw terms. A single step of our relation is more restrictive, since it cannot rename the binders above the redex, but since $=_\alpha$ is a congruence, both definitions generate the same reflexive-transitive closure (%\rocqsrc*{ZtoConfl_nom.same_closure}{\coqdoclemma{same\_closure}}%):
+*)
+
+Theorem lx_closure_kesner: forall t u, t ↠lx u <-> refltrans (kstep (fun a b => betax a b \/ scx a b)) t u.
+(* begin hide *)
+Proof.
+  intros t u. split; intro H; induction H.
+  - apply refl. assumption.
+  - apply rtrans with t2; auto. apply lambdax_kstep. assumption.
+  - apply rtrans_aeq with t2; auto.
+  - apply refl. assumption.
+  - apply refltrans_composition with t2; auto. apply kstep_lambdax. assumption.
+  - apply rtrans_aeq with t2; auto.
+Qed.
+(* end hide *)
+
+(** Therefore, confluence of $\to_{lx}$ in our formalization is confluence in the usual sense. Our goal is to prove that $\to_{lx}$ is confluent. To this end, we show that it satisfies the compositional Z property, which is a sufficient condition for confluence.
+*)
+
+(* begin hide *)
+
+(* tbr
 Lemma ctx_betax_beta_scx: forall t t', (t →lx t') <-> (t →b t' \/ t →x t'). 
 Proof.
   intros t t'. split.
@@ -159,7 +205,7 @@ Proof.
     - intro H. destruct H.
       + apply b_rule. assumption.
       + apply x_rule. assumption.  
-Qed.
+Qed. *)
 
 Lemma refltrans_lx_b: forall t t', (t ↠b t') -> (t ↠lx t'). 
 Proof.
@@ -277,6 +323,7 @@ Proof.
     - apply refltrans_n_sub_in_lx. assumption.
 Qed.
 
+(* tbr
 Lemma refltrans_m_subst_lx: forall t1 t2 t3 x, t1 ↠lx t2 -> ({x := t1}t3) ↠lx ({x := t2}t3).
 Proof.
   intros t1 t2 t3 x H. induction H.
@@ -289,7 +336,7 @@ Proof.
     - apply refltrans_composition with ({x := t2} t3).
       + apply refl. apply aeq_m_subst_in. assumption.
       + assumption.
-Qed.
+Qed. *)
 (* end hide *)
 (**
 Our proof strategy is similar to that of %\cite{nakazawaCompositionalConfluenceProofs2016}%, where the authors prove that the $\lambda_x$-calculus satisfies the compositional Z property. We take $R$ in the Z property (Section %\ref{sec:intro}%) as the reduction relation $\to_{lx}$, and [f] as the composition of two functions, the complete permutation [P] and the complete development [B], recursively defined as:
@@ -316,6 +363,9 @@ Fixpoint B (t : n_sexp) :=
   | n_sub t1 x t2 => n_sub (B t1) x (B t2)
   end.
 (** %\end{minipage}\par\medskip% *)
+
+(** The function [B] is the complete development of %\cite{takahashiParallelReductionsLCalculus1995}%, the function used in %\cite{dehornoy2008z}% to prove the Z property of the $\lambda$-calculus: it contracts simultaneously all the redexes of its argument, and only them. In particular, [B] does not contract the redexes that are created along the way. Following Lévy's classification of redex creation %\cite{levyReductionsCorrectesOptimales1978}%, the redexes created upwards are not contracted, as in $B(((\lambda_x.\lambda_y.x)\ t_1)\ t_2) =_\alpha (\lambda_y.B\ t_1)\ (B\ t_2)$ with $y \notin fv(t_1)$, and neither are the redexes created by substitution, as in $B((\lambda_x.x\ y)\ (\lambda_z.z)) = (\lambda_z.z)\ y$. This is because the application case of [B] tests the syntax of [t1], and not [B t1]. The superdevelopments of Aczel %\cite{aczelGeneralChurchRosserTheorem1978}% and van Raamsdonk %\cite{raamsdonkConfluenceSuperdevelopments1993,raamsdonkConfluenceNormalizationHigherOrder1996}% make the other choice, i.e. $(t_1\ t_2)^\circ = \metasub{s}{x}{t_2^\circ}$ if $t_1^\circ = \lambda_x.s$, and $(t_1\ t_2)^\circ = t_1^\circ\ t_2^\circ$ otherwise. Hence, they also contract the redexes created upwards, but still not the redexes created by substitution, since contracting all of them amounts to computing the normal form, which may not exist. The complete development is enough for our purposes: the Z property only requires [B] to be one step ahead, and the key property of [B] (Lemma %\rocqsrc*{lx_nom.pure_m_subst_refltrans_beta_B}{\coqdoclemma{pure\_m\_subst\_refltrans\_beta\_B}}% below) is the classical inequality of complete developments. Note also that, in the $\lambda_x$-calculus, the $b$-rule only applies when the function is syntactically an abstraction, so [B] does not contract $(\esub{(\lambda_x.t_1)}{y}{u})\ t_2$. In calculi with explicit substitutions where the $b$-rule acts at a distance, such as the structural $\lambda$-calculus %\cite{accattoliStructuralLambdacalculus2010}%, this term is a redex. This difference is harmless here, because in the confluence proof [B] is only applied to pure terms, i.e. to the results of [P].
+*)
 
 (** In what follows, we list the properties of [P] and [B] that are needed for the confluence proof, and sketch the proofs of the most interesting ones. First, [P t] is a pure term, since [P] removes all explicit substitutions of [t]. This is proved by induction on [t]:
  *)
@@ -1194,6 +1244,7 @@ Proof.
   - apply refl. assumption.
 Qed.
 
+(* tbr
 Lemma beta_n_abs_alpha: forall t t' x, n_abs x t →β t' -> exists y t'', t' = n_abs y t''.
 Proof.  
   intros t t' x H. remember (n_abs x t) as t''. induction H.
@@ -1203,7 +1254,7 @@ Proof.
   - inversion Heqt''.
   - inversion Heqt''.
   - inversion Heqt''.
-Qed.
+Qed. *)
 
 Lemma beta_n_abs: forall t t' x, n_abs x t →β t' -> exists t'', t' = n_abs x t''.
 Proof.  

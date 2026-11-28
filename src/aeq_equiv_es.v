@@ -93,6 +93,7 @@ Proof.
   - apply aeq_swap_stable.
 Qed.
 
+(* tbr
 Example aeq1 : forall x y, (n_abs x (n_var x)) =α (n_abs y (n_var y)).
 Proof.
   intros x y. case (x == y) eqn: Hxy.
@@ -120,7 +121,7 @@ Qed.
 Lemma aeq_n_app: forall  t t' t'', n_app t t' =α t'' -> exists u u', t'' = n_app u u'.
 Proof.
   intros t t' t'' H. inversion H; subst. exists t1', t2'. reflexivity.
-Qed.  
+Qed.  *)
 
 Lemma aeq_n_abs: forall t' t x, n_abs x t =α t' -> exists y t'', t' = n_abs y t''.
 Proof.
@@ -133,6 +134,7 @@ Proof.
   - intros t x Haeq. inversion Haeq.
 Qed.
 
+(* tbr 
 Lemma aeq_n_abs2: forall t t' x y, n_abs x t =α n_abs y t' -> t =α (swap x y t').
 Proof.
   intros t t' x y H. case (x == y).
@@ -142,7 +144,7 @@ Proof.
   - intro Hneq. inversion H; subst.
     + contradiction.
     + rewrite (swap_symmetric _ x y). assumption.
-Qed.
+Qed. *)
 
 Lemma eq_aeq: forall t u, t = u -> t =α u.
 Proof.
