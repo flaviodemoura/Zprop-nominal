@@ -1,9 +1,12 @@
 -R src LXConfl
 -R src/Metalib Metalib
+src/Zprop.v
 src/infra_nom.v
 src/aeq_equiv_es.v
 src/msubst.v
 src/ZtoConfl_nom.v
+src/beta_nom.v
+src/es_nom.v
 src/lx_nom.v
 src/Metalib/AssocList.v
 src/Metalib/CoqEqDec.v

@@ -5,6 +5,7 @@ Require Import Metalib.Metatheory.
 Require Import Metalib.LibDefaultSimp.
 Require Import Metalib.LibLNgen. 
 Require Import PeanoNat.
+Require Zprop.
 
 Lemma in_or_notin: forall x s, x `in` s \/ x `notin` s.
 Proof.
@@ -574,7 +575,7 @@ Proof.
     + reflexivity.
 Qed.
 
-Definition Rel (A: Type) := A -> A -> Prop.
+Notation Rel := Zprop.Rel.
 
 Inductive ctx  (R : Rel n_sexp): Rel n_sexp :=
  | step_redex: forall (t1 t2: n_sexp), R t1 t2 -> ctx R t1 t2

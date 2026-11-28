@@ -1,143 +1,153 @@
 (* begin hide *)
 Require Import Metalib.Metatheory.
 Require Import Metalib.LibDefaultSimp.
-Require Import Metalib.LibLNgen. 
+Require Import Metalib.LibLNgen.
 
 Require Import infra_nom.
 Require Import aeq_equiv_es.
-
+Require Import msubst.
+Require Export Zprop.
 (* end hide *)
 
-Inductive refltrans (R: Rel n_sexp) : Rel n_sexp :=
-| refl: forall t1 t2, t1 =α t2 -> refltrans R t1 t2
-| rtrans: forall t1 t2 t3, R t1 t2 -> refltrans R t2 t3 -> refltrans R t1 t3
-| rtrans_aeq: forall t1 t2 t3, t1 =α t2 -> refltrans R t2 t3 -> refltrans R t1 t3.
+(** * The nominal instance of the Z property
+
+This file instantiates the abstract development of [Zprop] with the nominal terms [n_sexp] and $\alpha$-equivalence, and collects the facts about contextual closures that do not depend on any particular reduction rule. Everything here holds for an arbitrary relation [R: Rel n_sexp]. *)
+
+(** ** Closure, confluence and Z property modulo $\alpha$-equivalence *)
+
+Notation refltrans := (Zprop.refltrans aeq).
+Notation refl := (@Zprop.refl n_sexp aeq _).
+Notation rtrans := (@Zprop.rtrans n_sexp aeq _).
+Notation rtrans_aeq := (@Zprop.rtrans_aeq n_sexp aeq _).
+Notation Confl := (Zprop.Confl aeq).
+Notation SemiConfl := (Zprop.SemiConfl aeq).
+Notation f_is_Z := (Zprop.f_is_Z aeq).
+Notation f_is_weak_Z := (Zprop.f_is_weak_Z aeq).
+
+Definition Z_prop_aeq (R: Rel n_sexp) := Z_prop aeq R.
+Definition Z_comp_aeq (R: Rel n_sexp) := Z_comp aeq R.
 
 (* begin hide *)
 Lemma refltrans_refl {R: Rel n_sexp}: forall t, refltrans R t t.
-Proof.
-  intro t. apply refl. apply aeq_refl.
-Qed.  
-  
+Proof. exact (Zprop.refltrans_refl aeq_refl). Qed.
+
 Lemma refltrans_composition {R: Rel n_sexp}: forall t1 t2 t3, refltrans R t1 t2 -> refltrans R t2 t3 -> refltrans R t1 t3.
+Proof. exact Zprop.refltrans_composition. Qed.
+
+Lemma refltrans_mono (R R': Rel n_sexp): (forall t u, R t u -> R' t u) -> forall t u, refltrans R t u -> refltrans R' t u.
+Proof. exact (Zprop.refltrans_mono R R'). Qed.
+
+Lemma refltrans_union: forall (R R': Rel n_sexp) (t1 t2: n_sexp), refltrans R t1 t2 -> refltrans (R !_! R') t1 t2.
+Proof. exact Zprop.refltrans_union. Qed.
+
+Lemma refltrans_union_equiv: forall (R R1 R2: Rel n_sexp), (forall (t1 t2: n_sexp), (R t1 t2 <-> (R1 !_! R2) t1 t2)) -> forall (t1 t2: n_sexp), refltrans (R1 !_! R2) t1 t2 -> refltrans R t1 t2.
+Proof. exact Zprop.refltrans_union_equiv. Qed.
+(* end hide *)
+
+Theorem Z_prop_aeq_implies_SemiConfl: forall R, Z_prop_aeq R -> SemiConfl R.
+Proof. intro R. apply Zprop.Z_prop_implies_SemiConfl; auto using aeq_refl, aeq_sym. Qed.
+
+Theorem Z_prop_aeq_implies_Confl: forall R, Z_prop_aeq R -> Confl R.
+Proof. intro R. apply Zprop.Z_prop_implies_Confl; auto using aeq_refl, aeq_sym. Qed.
+
+Theorem Z_comp_aeq_implies_Z_prop_aeq: forall R, Z_comp_aeq R -> Z_prop_aeq R.
+Proof. intro R. apply Zprop.Z_comp_implies_Z_prop; auto using aeq_refl, aeq_sym. Qed.
+
+Corollary Z_comp_aeq_implies_Confl: forall R, Z_comp_aeq R -> Confl R.
+Proof. intros R H. apply Z_prop_aeq_implies_Confl. apply Z_comp_aeq_implies_Z_prop_aeq. assumption. Qed.
+
+(** ** Rules modulo $\alpha$-equivalence
+
+A rewrite rule [R] is applied modulo $\alpha$-equivalence at the redex: [aeq_rule R t u] holds when [t =α t'], [R t' u'] and [u' =α u]. The reduction of a calculus is then the contextual closure [ctx (aeq_rule R)] of its rules. *)
+
+Inductive aeq_rule (R: Rel n_sexp): Rel n_sexp :=
+| aeq_rule_step: forall t t' u u', t =α t' -> R t' u' -> u' =α u -> aeq_rule R t u.
+
+(* begin hide *)
+Lemma aeq_rule_intro (R: Rel n_sexp): forall t u, R t u -> aeq_rule R t u.
+Proof. intros t u H. apply aeq_rule_step with t u; auto using aeq_refl. Qed.
+
+Lemma aeq_rule_union (R1 R2: Rel n_sexp): forall t u, aeq_rule (R1 !_! R2) t u <-> (aeq_rule R1 !_! aeq_rule R2) t u.
 Proof.
-  intros t1 t2 t3 H1 H2. generalize dependent t3. induction H1.
-  - intros t3 H'. apply rtrans_aeq with t2; assumption.
-  - intros t' H'. apply rtrans with t2.
-    + assumption.
-    + apply IHrefltrans. assumption.
-  - intros t' H'. apply rtrans_aeq with t2.
-    + assumption.
-    + apply IHrefltrans. assumption.
+  intros t u. split.
+  - intros [t0 t' u0 u' H1 H2 H3]. inversion H2; subst.
+    + apply union_left. apply aeq_rule_step with t' u'; assumption.
+    + apply union_right. apply aeq_rule_step with t' u'; assumption.
+  - intro H. inversion H as [a b H'|a b H']; subst; destruct H' as [t0 t' u0 u' H1 H2 H3];
+      apply aeq_rule_step with t' u'; auto; [apply union_left|apply union_right]; assumption.
+Qed.
+(* end hide *)
+
+(** ** Congruence of the contextual closure *)
+
+(* begin hide *)
+Lemma ctx_mono (R S: Rel n_sexp): (forall a b, R a b -> S a b) -> forall t u, ctx R t u -> ctx S t u.
+Proof.
+  intros HRS t u H. induction H;
+    [apply step_redex|apply step_n_abs|apply step_n_app_left|apply step_n_app_right|apply step_n_sub_out|apply step_n_sub_in]; auto.
+Qed.
+
+Lemma ctx_union (R1 R2: Rel n_sexp): forall t u, ctx (R1 !_! R2) t u <-> (ctx R1 !_! ctx R2) t u.
+Proof.
+  intros t u. split.
+  - intro H. induction H.
+    + inversion H; subst; [apply union_left|apply union_right]; apply step_redex; assumption.
+    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_abs; assumption.
+    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_app_left; assumption.
+    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_app_right; assumption.
+    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_sub_out; assumption.
+    + inversion IHctx; subst; [apply union_left|apply union_right]; apply step_n_sub_in; assumption.
+  - intro H. inversion H; subst; eapply ctx_mono; try eassumption; intros a b Hab;
+      [apply union_left|apply union_right]; assumption.
 Qed.
 
 Lemma refltrans_n_app_left {R: Rel n_sexp}: forall t1 t1' t2, (refltrans (ctx R) t1 t1') -> refltrans (ctx R) (n_app t1 t2) (n_app t1' t2).
 Proof.
   induction 1.
-  - apply refl. apply aeq_app.
-    + assumption.
-    + apply aeq_refl.
-  - apply rtrans with (n_app t0 t2).
-    + apply step_n_app_left. assumption.
-    + apply IHrefltrans.
-  - apply rtrans_aeq with (n_app t0 t2).
-    + apply aeq_app.
-      * assumption.
-      * apply aeq_refl.
-    + apply IHrefltrans.
+  - apply refl. apply aeq_app; [assumption | apply aeq_refl].
+  - apply rtrans with (n_app t0 t2); [apply step_n_app_left; assumption | apply IHrefltrans].
+  - apply rtrans_aeq with (n_app t0 t2); [apply aeq_app; [assumption | apply aeq_refl] | apply IHrefltrans].
 Qed.
 
 Lemma refltrans_n_app_right {R: Rel n_sexp}: forall t1 t2 t2', refltrans (ctx R) t2 t2' -> refltrans (ctx R) (n_app t1 t2) (n_app t1 t2').
 Proof.
   induction 1.
-  - apply refl. apply aeq_app.
-    + apply aeq_refl.
-    + assumption.
-  - apply rtrans with (n_app t1 t2).
-    + apply step_n_app_right. assumption.
-    + apply IHrefltrans.
-  - apply rtrans_aeq with (n_app t1 t2).
-    + apply aeq_app.
-      * apply aeq_refl.
-      * assumption.
-    + apply IHrefltrans.
+  - apply refl. apply aeq_app; [apply aeq_refl | assumption].
+  - apply rtrans with (n_app t1 t2); [apply step_n_app_right; assumption | apply IHrefltrans].
+  - apply rtrans_aeq with (n_app t1 t2); [apply aeq_app; [apply aeq_refl | assumption] | apply IHrefltrans].
 Qed.
 
 Lemma refltrans_n_app (R: Rel n_sexp): forall t1 t2 t3 t4, refltrans (ctx R) t1 t2 -> refltrans (ctx R) t3 t4 -> refltrans (ctx R) (n_app t1 t3) (n_app t2 t4).
 Proof.
   intros. apply refltrans_composition with (n_app t2 t3).
-    - apply refltrans_n_app_left. assumption.
-    - apply refltrans_n_app_right. assumption.
+  - apply refltrans_n_app_left. assumption.
+  - apply refltrans_n_app_right. assumption.
 Qed.
 
 Lemma refltrans_n_abs {R: Rel n_sexp}: forall t t' x, refltrans (ctx R) t t' -> refltrans (ctx R) (n_abs x t) (n_abs x t').
 Proof.
   induction 1.
   - apply refl. apply aeq_abs_same. assumption.
-  - apply rtrans with (n_abs x t2).
-    + apply step_n_abs. assumption.
-    + apply IHrefltrans.
-  - apply rtrans_aeq with (n_abs x t2).
-    + apply aeq_abs_same. assumption.
-    + apply IHrefltrans.
+  - apply rtrans with (n_abs x t2); [apply step_n_abs; assumption | apply IHrefltrans].
+  - apply rtrans_aeq with (n_abs x t2); [apply aeq_abs_same; assumption | apply IHrefltrans].
 Qed.
-
-(* tbr
-Lemma refltrans_n_abs_diff {R: Rel n_sexp}: forall t1 t2 x y, x <> y -> x `notin` fv_nom t2 -> refltrans (ctx R) t1 (swap x y t2) -> refltrans (ctx R) (n_abs x t1) (n_abs y t2).
-Proof.
-  intros. inversion H1;subst.
-    - apply refl. apply aeq_abs_diff.
-      + assumption.
-      + assumption.
-      + rewrite swap_symmetric. assumption.
-    - apply rtrans with (n_abs x t3).
-      + apply step_n_abs. assumption.
-      + apply refltrans_composition with (n_abs x (swap x y t2)).
-        * apply refltrans_n_abs. assumption.
-        * apply refl. apply aeq_abs_diff.
-          ** assumption.
-          ** assumption.
-          ** rewrite swap_symmetric. apply aeq_refl.
-    - apply refltrans_composition with (n_abs x (swap x y t2)).
-      + apply refltrans_n_abs.  assumption.
-      + apply refl. apply aeq_abs_diff.
-        * assumption.
-        * assumption.
-        * rewrite swap_symmetric. apply aeq_refl.
-Qed. *)
 
 Lemma refltrans_n_sub_in (R: Rel n_sexp): forall t1 t2 t3 x, refltrans (ctx R) t2 t3 -> refltrans (ctx R) ([x := t2] t1) ([x := t3] t1).
 Proof.
   intros t1 t2 t3 x H. induction H.
-  - apply refl. apply aeq_sub_same.
-    + apply aeq_refl.
-    + assumption.
-  - apply rtrans with ([x := t2] t1).
-    + apply step_n_sub_in. assumption.
-    + assumption.
-  - apply refltrans_composition with ([x := t2] t1).
-    + apply refl. apply aeq_sub_same.
-      * apply aeq_refl.
-      * assumption.
-    + assumption.
+  - apply refl. apply aeq_sub_same; [apply aeq_refl | assumption].
+  - apply rtrans with ([x := t2] t1); [apply step_n_sub_in; assumption | assumption].
+  - apply refltrans_composition with ([x := t2] t1); [apply refl; apply aeq_sub_same; [apply aeq_refl | assumption] | assumption].
 Qed.
- 
+
 Lemma refltrans_n_sub_out (R: Rel n_sexp): forall t1 t2 t3 x, refltrans (ctx R) t2 t3 -> refltrans (ctx R) ([x := t1] t2) ([x := t1] t3).
 Proof.
   intros t1 t2 t3 x H. induction H.
-  - apply refl. apply aeq_sub_same.
-    + assumption.
-    + apply aeq_refl.
-  - apply rtrans with ([x := t1] t2).
-    + apply step_n_sub_out. assumption.
-    + assumption.
-  - apply refltrans_composition with ([x := t1] t2).
-    + apply refl. apply aeq_sub_same.
-      * assumption.
-      * apply aeq_refl.
-    + assumption.
+  - apply refl. apply aeq_sub_same; [assumption | apply aeq_refl].
+  - apply rtrans with ([x := t1] t2); [apply step_n_sub_out; assumption | assumption].
+  - apply refltrans_composition with ([x := t1] t2); [apply refl; apply aeq_sub_same; [assumption | apply aeq_refl] | assumption].
 Qed.
- 
+
 Lemma refltrans_n_sub (R: Rel n_sexp): forall t1 t2 t3 t4 x, refltrans (ctx R) t1 t3 -> refltrans (ctx R) t2 t4 -> refltrans (ctx R) (n_sub t1 x t2) (n_sub t3 x t4).
 Proof.
   intros. apply refltrans_composition with (n_sub t3 x t2).
@@ -145,21 +155,92 @@ Proof.
   - apply refltrans_n_sub_in. assumption.
 Qed.
 
-(** The relation [ctx (aeqR R)] applies $\alpha$-equivalence at the redex, inside the contextual closure, as in the definition of the $\lambda_x$-calculus. A common alternative, e.g. %\cite{kesnerTheoryCalculiExplicit2007}%, applies it to the whole term, outside the contextual closure ([kstep R]). Since [=α] is a congruence, the two styles generate the same reflexive-transitive closure modulo $\alpha$-equivalence ([same_closure]). *)
-
-Definition aeqR (R: Rel n_sexp) t u := exists t' u', t =α t' /\ R t' u' /\ u' =α u.
-Definition kstep (R: Rel n_sexp) t u := exists t' u', t =α t' /\ ctx R t' u' /\ u' =α u.
-
-Lemma ctx_mono (R S: Rel n_sexp): (forall a b, R a b -> S a b) -> forall t u, ctx R t u -> ctx S t u.
+Lemma refltrans_m_subst1 (R: Rel n_sexp): forall t1 t2 t3 x, refltrans (ctx R) t1 t2 -> refltrans (ctx R) ({x := t1}t3) ({x := t2}t3).
 Proof.
-  intros HRS t u H. induction H;
-    [apply step_redex|apply step_n_abs|apply step_n_app_left|apply step_n_app_right|apply step_n_sub_out|apply step_n_sub_in]; auto.
+  intros t1 t2 t3 x H. induction t3 using n_sexp_size_induction.
+    - destruct (x0 == x).
+      + subst. repeat rewrite m_subst_var_eq. assumption.
+      + repeat rewrite m_subst_var_neq.
+        * apply refltrans_refl.
+        * assumption.
+        * assumption.
+    - destruct (x == z).
+      + subst. repeat rewrite m_subst_abs_eq. apply refltrans_n_abs. apply refltrans_refl.
+      + apply refltrans_composition with (let (z',_) := (atom_fresh (Metatheory.union (singleton z) (Metatheory.union (singleton x)
+        (Metatheory.union (fv_nom t3) (Metatheory.union (fv_nom t1) (fv_nom t2)))))) in (n_abs z' ({x := t1} swap z z' t3))).
+          * default_simp. apply refl. apply aeq_m_subst_abs_neq; default_simp.
+          * default_simp. pose proof aeq_m_subst_abs_neq. apply refltrans_composition with (n_abs x0 ({x := t2} swap z x0 t3)).
+            ** apply refltrans_n_abs. apply H0. rewrite swap_size_eq. lia.
+            ** apply refl. apply aeq_sym. apply aeq_m_subst_abs_neq; default_simp.
+    - repeat rewrite m_subst_app. apply refltrans_n_app.
+      + apply H0. simpl. lia.
+      + apply H0. simpl. lia.
+    - destruct (x == z).
+      * subst. repeat rewrite m_subst_sub_eq. apply refltrans_n_sub_in. apply H0. simpl. lia.
+      * apply refltrans_composition with (let (z',_) := (atom_fresh (Metatheory.union (singleton z) (Metatheory.union (singleton x)
+        (Metatheory.union (fv_nom ([z := t3_2] t3_1)) (Metatheory.union (fv_nom t1) (fv_nom t2)))))) in ([z' := {x := t1} t3_2] ({x := t1} swap z z' t3_1))).
+            *** default_simp. apply refl. apply aeq_m_subst_sub_neq; default_simp.
+            *** default_simp. apply refltrans_composition with ([x0 := {x := t2} t3_2] ({x := t2} swap z x0 t3_1)).
+              **** apply refltrans_n_sub.
+                ***** apply H0. rewrite swap_size_eq. lia.
+                ***** apply H0. lia.
+              **** apply refl. apply aeq_sym. apply aeq_m_subst_sub_neq; default_simp.
+Qed.
+(* end hide *)
+
+(** ** Equivariance and free variables
+
+If the rules of [R] are equivariant (up to $\alpha$-equivalence), so is its contextual closure; if they do not create free variables, neither does its contextual closure. *)
+
+Lemma ctx_swap (R: Rel n_sexp): (forall t u x y, R t u -> R (swap x y t) (swap x y u)) -> forall t u x y, ctx R t u -> ctx R (swap x y t) (swap x y u).
+Proof.
+  intros HR t u x y H. induction H; simpl;
+    [apply step_redex; auto|apply step_n_abs|apply step_n_app_left|apply step_n_app_right|apply step_n_sub_out|apply step_n_sub_in]; assumption.
 Qed.
 
-Lemma ctx_aeq_out (R: Rel n_sexp): forall t u, ctx (aeqR R) t u -> kstep R t u.
+Lemma aeq_rule_swap (R: Rel n_sexp): (forall t u x y, R t u -> aeq_rule R (swap x y t) (swap x y u)) -> forall t u x y, aeq_rule R t u -> aeq_rule R (swap x y t) (swap x y u).
+Proof.
+  intros HR t u x y [t0 t' u0 u' H1 H2 H3]. pose proof (HR _ _ x y H2) as H. inversion H as [a a' b b' H4 H5 H6 Ha Hb]; subst.
+  apply aeq_rule_step with a' b'.
+  - apply aeq_trans with (swap x y t'); [apply (proj1 (aeq_swap _ _ x y)); exact H1 | exact H4].
+  - exact H5.
+  - apply aeq_trans with (swap x y u'); [exact H6 | apply (proj1 (aeq_swap _ _ x y)); exact H3].
+Qed.
+
+Lemma ctx_fv_nom (R: Rel n_sexp): (forall t u x, x `notin` fv_nom t -> R t u -> x `notin` fv_nom u) -> forall t u x, x `notin` fv_nom t -> ctx R t u -> x `notin` fv_nom u.
+Proof.
+  intros HR t u x Hnotin H. induction H; simpl in *.
+  - apply HR with t1; assumption.
+  - apply notin_remove_1 in Hnotin. destruct Hnotin as [Heq | Hnotin].
+    + subst. apply notin_remove_3. reflexivity.
+    + apply notin_remove_2. auto.
+  - apply notin_union; [apply IHctx; apply notin_union_1 in Hnotin | apply notin_union_2 in Hnotin]; assumption.
+  - apply notin_union; [apply notin_union_1 in Hnotin | apply IHctx; apply notin_union_2 in Hnotin]; assumption.
+  - apply notin_union.
+    + apply notin_union_1 in Hnotin. apply notin_remove_1 in Hnotin. destruct Hnotin as [Heq | Hnotin].
+      * subst. apply notin_remove_3. reflexivity.
+      * apply notin_remove_2. auto.
+    + apply notin_union_2 in Hnotin. assumption.
+  - apply notin_union; [apply notin_union_1 in Hnotin | apply IHctx; apply notin_union_2 in Hnotin]; assumption.
+Qed.
+
+Lemma aeq_rule_fv_nom (R: Rel n_sexp): (forall t u x, x `notin` fv_nom t -> R t u -> x `notin` fv_nom u) -> forall t u x, x `notin` fv_nom t -> aeq_rule R t u -> x `notin` fv_nom u.
+Proof.
+  intros HR t u x Hnotin H. inversion H as [t0 t' u0 u' H1 H2 H3 Ht Hu]; subst. apply aeq_fv_nom in H1. apply aeq_fv_nom in H3.
+  rewrite <- H3. apply HR with t'; [rewrite <- H1 |]; assumption.
+Qed.
+
+(** ** $\alpha$-equivalence inside or outside the contextual closure
+
+The relation [ctx (aeq_rule R)] applies $\alpha$-equivalence at the redex, inside the contextual closure, as in the definition of the $\lambda_x$-calculus. A common alternative, e.g. %\cite{kesnerTheoryCalculiExplicit2007}%, applies it to the whole term, outside the contextual closure ([kstep R]). Since [=α] is a congruence, the two styles generate the same reflexive-transitive closure modulo $\alpha$-equivalence ([same_closure]). *)
+
+Definition kstep (R: Rel n_sexp) t u := exists t' u', t =α t' /\ ctx R t' u' /\ u' =α u.
+
+(* begin hide *)
+Lemma ctx_aeq_out (R: Rel n_sexp): forall t u, ctx (aeq_rule R) t u -> kstep R t u.
 Proof.
   intros t u H. induction H.
-  - destruct H as [a [b [H1 [H2 H3]]]]. exists a, b. split; [|split]; auto using step_redex.
+  - inversion H as [t0 a u0 b H1 H2 H3 Ht Hu]; subst. exists a, b. split; [|split]; auto using step_redex.
   - destruct IHctx as [a [b [H1 [H2 H3]]]]. exists (n_abs x a), (n_abs x b). split; [|split].
     + apply aeq_abs_same. assumption.
     + apply step_n_abs. assumption.
@@ -181,8 +262,9 @@ Proof.
     + apply step_n_sub_in. assumption.
     + apply aeq_sub_same; auto using aeq_refl.
 Qed.
+(* end hide *)
 
-Theorem same_closure (R: Rel n_sexp): forall t u, refltrans (ctx (aeqR R)) t u <-> refltrans (kstep R) t u.
+Theorem same_closure (R: Rel n_sexp): forall t u, refltrans (ctx (aeq_rule R)) t u <-> refltrans (kstep R) t u.
 Proof.
   intros t u. split; intro H; induction H.
   - apply refl. assumption.
@@ -190,215 +272,7 @@ Proof.
   - apply rtrans_aeq with t2; auto.
   - apply refl. assumption.
   - destruct H as [a [b [H1 [H2 H3]]]]. apply rtrans_aeq with a; auto. apply rtrans with b.
-    + apply ctx_mono with R; auto. intros x y Hr. exists x, y. auto using aeq_refl.
+    + apply ctx_mono with R; auto. apply aeq_rule_intro.
     + apply rtrans_aeq with t2; auto.
   - apply rtrans_aeq with t2; auto.
-Qed.
-
-(** * Z property implies Confluence
-
-In this section, we instantiate the set $A$ of the generic formalization in %\cite{fmm2021}% with [n_sexp]. In addition, some definitions need to be adjusted to deal correctly with $\alpha$-equivalence. The definition of confluence, named [Confl] below is depicted by the following diagram:
-
-    $\centerline{\xymatrix{ & t_1 \ar@{->>}[dl] \ar@{->>}[dr] & \\ t_2
-    \ar@{.>>}[dr] & & t_3 \ar@{.>>}[dl] \\ & t_4 & }}$
-
-*)
-
-Definition Confl (R: Rel n_sexp) := forall t1 t2 t3, (refltrans R) t1 t2 -> (refltrans R) t1 t3 -> (exists t4, (refltrans R) t2 t4 /\ (refltrans R) t3 t4).
-
-Definition SemiConfl (R: Rel n_sexp) := forall t1 t2 t3, R t1 t2 -> (refltrans R) t1 t3 -> (exists t4, (refltrans R) t2 t4 /\ (refltrans R) t3 t4).
-
-(**
-
-The goal of this section is to show how confluence can be obtained for an arbitrary binary relation $R$ over [n_sexp] expressions modulo $\alpha$-equivalence. The technique used to prove confluence is known as the _Z Property_ %\cite{vanoostrom:LIPIcs.FSCD.2021.24}%. A function [f: n_sexp -> n_sexp] has the Z property for the binary relation [R] if the following diagram holds:
-
-  $\centerline{\xymatrix{ t_1 \ar[r]_R & t_2 \ar@{.>>}[dl]^R\\ f t_1 \ar@{.>>}[r]_R & f t_2}}$
-
- *)
-
-Definition f_is_Z (R: Rel n_sexp) (f: n_sexp -> n_sexp) := forall t1 t2, R t1 t2 -> ((refltrans R)  t2 (f t1) /\ (refltrans R) (f t1) (f t2)).
-
-(**
-
-A binary relation [R] has the Z property if there exists a function [f] that has the Z property for [R].
-
-*)
-
-Definition Z_prop_aeq (R: Rel n_sexp) := exists f, (f_is_Z R f) /\ (forall t1 t2, t1 =α t2 -> f t1 =α f t2).
-
-Theorem Z_prop_aeq_implies_SemiConfl: forall R, Z_prop_aeq R -> SemiConfl R.
-Proof.
-  intros R HZ_prop. unfold Z_prop_aeq, SemiConfl in *. intros t1 t2 t3 HR Hrefl. destruct HZ_prop as [f HZ_prop]. destruct HZ_prop as [Z_prop Haeq]. unfold f_is_Z in Z_prop.
-  assert (Ht2: refltrans R t2 (f t1)).
-  {
-    apply Z_prop. assumption.
-  }
-  assert (Ht1: refltrans R t1 (f t1)).
-  {
-    apply rtrans with t2; assumption.
-  }
-  clear HR. revert Ht1. generalize dependent t2.
-  induction Hrefl as [t1 t3 Haeq' | t1 t1' t3 HR Hrefl' IH | t1 t1' t3 Haeq' Hrefl' IH].
-  - intros t2 Ht2 Ht1. exists (f t1). split.
-    + assumption.
-    + apply refltrans_composition with t1.
-      * apply refl. apply aeq_sym. assumption.
-      * assumption.
-  - intros t2 Ht2 Ht1. apply Z_prop in HR. destruct HR as [Ht1' Hf]. apply IH.
-    + apply refltrans_composition with (f t1); assumption.
-    + apply refltrans_composition with (f t1); assumption.
-  - intros t2 Ht2 Ht1. apply IH.
-    + apply refltrans_composition with (f t1).
-      * assumption.
-      * apply refl. apply Haeq. assumption.
-    + apply refltrans_composition with (f t1).
-      * apply refltrans_composition with t1.
-        ** apply refl. apply aeq_sym. assumption.
-        ** assumption.
-      * apply refl. apply Haeq. assumption.
-Qed.
-
-Theorem Z_prop_aeq_implies_Confl: forall R, Z_prop_aeq R -> Confl R.
-Proof.
-  intros R HZ_prop. unfold Z_prop_aeq, Confl in *. intros t1 t2 t3 Hrefl1 Hrefl2. destruct HZ_prop as [f HZ_prop]. destruct HZ_prop as [Z_prop Haeq]. unfold f_is_Z in Z_prop. generalize dependent t3. induction Hrefl1 as [t1 t2 Haeq' | t1 t1' t2 HR Hrefl1' | t1 t1' t2 Haeq' Hrefl1'].
-  - intros t3 Hrefl2. exists t3. split.
-    + apply aeq_sym in Haeq'. apply refltrans_composition with t1.
-      * apply refl. assumption.
-      * assumption.
-    + apply refl. apply aeq_refl.
-  - intros t3 Hrefl2. assert (HR' := HR). apply Z_prop in HR.
-    assert (Ht1: refltrans R t1 (f t1)).
-    {
-      apply rtrans with t1'.
-      - assumption.
-      - apply HR.
-    }
-    destruct HR as [Ht1' HR]. clear HR' HR. generalize dependent  t1'.
-    induction Hrefl2 as [t1 t3 Haeq' | t1 t1'' t3 HR Hrefl2' | t1 t1'' t3 Haeq' Hrefl2'].
-    + intros t1' Ht1' Hrefl1' IHHrefl1'. apply IHHrefl1' in Ht1'. destruct Ht1' as [t4' [IH1 IH1']]. exists t4'. split.
-      * assumption.
-      * apply refltrans_composition with (f t1).
-        ** apply refltrans_composition with t1.
-           *** apply refl. apply aeq_sym. assumption.
-           *** assumption.
-        ** assumption.
-    + intros t1' Ht1' Hrefl1' IHHrefl1'. assert (Ht1'' := Ht1'). apply IHHrefl1' in Ht1'. destruct Ht1' as [t4' [IH1 IH1']].
-      assert (Hft1'': refltrans R t1' (f t1'')).
-      {
-        apply Z_prop in HR. apply refltrans_composition with (f t1).
-        - assumption.
-        - apply HR.
-      }
-      apply Z_prop in HR. destruct HR as [HR HR'].
-      apply IHHrefl2' in Hft1''.
-      * assumption.
-      * apply refltrans_composition with (f t1); assumption.
-      * assumption.
-      * apply IHHrefl1'.
-    + intros t1' Ht1' Hrefl1' IHHrefl1'.
-      assert (Ht1'': refltrans R t1' (f t1'')).
-      {
-        apply refltrans_composition with (f t1).
-        - assumption.
-        - apply refl. apply Haeq. assumption.
-      }
-      assert (Ht1''': refltrans R t1'' (f t1'')).
-      {
-        apply refltrans_composition with (f t1).
-        - apply refltrans_composition with t1.
-          + apply refl. apply aeq_sym. assumption.
-          + assumption.
-        - apply refl. apply Haeq. assumption.
-      }
-      apply IHHrefl2' with t1'.
-      * apply Ht1'''.
-      * assumption.
-      * assumption.
-      * apply IHHrefl1'.
-  - intros t3 Hrefl2.
-    assert (Hrefl2': refltrans R t1' t3).
-    {
-      apply refltrans_composition with t1.
-      - apply refl. apply aeq_sym. assumption.
-      - assumption.
-    }
-    apply IHHrefl1'. assumption.
-Qed.
-
-(** * Compositional Z property modulo implies Confluence *)
-
-Definition f_is_weak_Z (R R': Rel n_sexp) (f: n_sexp -> n_sexp) := forall t1 t2, R t1 t2 -> ((refltrans R') t2 (f t1) /\ (refltrans R') (f t1) (f t2)).
-(* begin hide *)
-Definition comp {A} (f1 f2: A -> A) := fun x:A => f1 (f2 x).
-Notation "f1 # f2" := (comp f1 f2) (at level 40).
-
-Inductive union {A} (red1 red2: Rel A) : Rel A :=
-| union_left: forall t1 t2, red1 t1 t2 -> union red1 red2 t1 t2
-| union_right: forall t1 t2, red2 t1 t2 -> union red1 red2 t1 t2.
-Notation "R1 !_! R2" := (union R1 R2) (at level 40).
-
-Lemma union_or {A}: forall (r1 r2: Rel A) (t1 t2: A), (r1 !_! r2) t1 t2 <-> (r1 t1 t2) \/ (r2 t1 t2).
-Proof.
-  intros r1 r2 t1 t2; split.
-  - intro Hunion.
-    inversion Hunion; subst.
-    + left; assumption.
-    + right; assumption.
-  - intro Hunion.
-    inversion Hunion.
-    + apply union_left; assumption.
-    + apply union_right; assumption.
-Qed.
-
-(* tbr
-Lemma equiv_refltrans: forall (R R1 R2: Rel n_sexp), (forall t1 t2, R t1 t2 <-> (R1 !_! R2) t1 t2) -> forall t1 t2, refltrans (R1 !_! R2) t1 t2 -> refltrans R t1 t2.
-Proof.
-  intros R R1 R2 H1 t1 t2 H2. induction H2.
-  - apply refl. assumption.
-  - apply rtrans with t2.
-    + apply H1. assumption.
-    + assumption.
-  - apply rtrans_aeq with t2; assumption.
-  Qed. *)
-
-Lemma refltrans_union: forall (R R' :Rel n_sexp) (t1 t2: n_sexp), refltrans R t1 t2 -> refltrans (R !_! R') t1 t2.
-Proof.
-  intros R R' t1 t2 Hrefl. induction Hrefl.
-  - apply refl. assumption.
-  - apply rtrans with t2.
-    + apply union_left. assumption.
-    + assumption.
-  - apply rtrans_aeq with t2; assumption.
-Qed.
-
-Lemma refltrans_union_equiv: forall (R R1 R2 : Rel n_sexp), (forall (t1 t2 : n_sexp), (R t1 t2 <-> (R1 !_! R2) t1 t2)) -> forall (t1 t2: n_sexp), refltrans (R1 !_! R2) t1 t2 -> refltrans R t1 t2.
-Proof.
-  intros R R1 R2 H1 t1 t2 H2. induction H2.
-  - apply refl. assumption.
-  - apply rtrans with t2.
-    + apply H1. assumption.
-    + assumption.
-  - apply rtrans_aeq with t2; assumption.
-Qed. 
-(* end hide *)
-Definition Z_comp_aeq (R :Rel n_sexp) := exists (R1 R2: Rel n_sexp) (f1 f2: n_sexp -> n_sexp), (forall x y, R x y <-> (R1 !_! R2) x y) /\ (forall t1 t2, R1 t1 t2 -> (f1 t1 =α f1 t2) /\ ((f2 # f1) t1) =α ((f2 # f1) t2)) /\ (forall t1 t2, t1 =α t2 -> ((f2 # f1) t1) =α ((f2 # f1) t2)) /\ (forall a, (refltrans R1) a (f1 a)) /\ (forall b a, a = f1 b -> (refltrans R) a (f2 a)) /\ (f_is_weak_Z R2 R (f2 # f1)).
-
-(** ** Compositional Z property modulo implies Z property modulo *)
-Theorem Z_comp_aeq_implies_Z_prop_aeq: forall R, Z_comp_aeq R -> Z_prop_aeq R.
-Proof.
-  intros R HZ_comp_aeq. unfold Z_comp_aeq, Z_prop_aeq in *. destruct HZ_comp_aeq as [R1 [R2 [f1 [f2 [Hunion [H1 [H2 [H3 [H4 H5]]]]]]]]]. unfold f_is_weak_Z in H5. exists (f2 # f1). unfold comp in *. split.
-  - unfold f_is_Z. intros t1 t2 HR. split.
-    + apply Hunion in HR. inversion HR; subst.
-      * apply refltrans_composition with (f2 (f1 t2)).
-        ** apply refltrans_composition with (f1 t2).
-           *** assert (H3' := H3). specialize (H3' t2). pose proof refltrans_union as Hunion'. specialize (Hunion' R1 R2 t2 (f1 t2)). apply Hunion' in H3'. apply refltrans_union_equiv with R1 R2.
-               **** apply Hunion.
-               **** assumption.
-           *** apply H4 with t2. reflexivity.
-        ** apply refl. apply aeq_sym. apply H1. assumption.
-      * apply H5. assumption.
-    + apply Hunion in HR. inversion HR; subst.
-      * apply refl. apply H1. assumption.
-      * apply H5. assumption.
-  - intros t1 t2 Haeq. apply H2. assumption.
 Qed.

@@ -12,6 +12,27 @@ in [`src/lx_nom.v`](src/lx_nom.v).
 
 The Rocq files are written in a literate style: the coqdoc comments in them are the text of the paper *A Nominal Formalization of the Confluence of a Calculus with Explicit Substitutions via the Z Property* (SBMF 2026), which is generated from them.
 
+## A framework for confluence of calculi with explicit substitutions
+
+`es_nom.v` proves, for an arbitrary set of substitution rules `S : Rel n_sexp`,
+that the calculus `es_red S` (the standard `b` rule plus `S`, closed under
+contexts and applied modulo α at the redex) is confluent, provided that:
+
+- `s_sim`: `pure t1 -> [x := t2] t1 ↠s {x := t2} t1`, i.e. the rules of `S`
+  fully simulate the metasubstitution on pure bodies, and
+- `s_proj`: `S t u -> P t =α P u`, i.e. each rule is collapsed by the
+  complete permutation `P`.
+
+```coq
+es_confluent : forall S : Rel n_sexp,
+  (forall t1 x t2, pure t1 -> refltrans (s_ctx S) ([x := t2] t1) ({x := t2} t1)) ->
+  (forall t u, S t u -> P t =α P u) ->
+  Confl (es_red S)
+```
+
+A new calculus on `n_sexp` with the standard `b` rule needs only its rules
+and these two lemmas; see `lx_nom.v` for the λx-calculus.
+
 ## Repository structure
 
 ```
@@ -19,11 +40,17 @@ The Rocq files are written in a literate style: the coqdoc comments in them are 
 ├── _RocqProject          Rocq project file (logical paths LXConfl and Metalib)
 ├── Makefile              Builds the formalization and the paper
 ├── src/                  Rocq sources
+│   ├── Zprop.v           Abstract Z and compositional Z properties modulo an arbitrary
+│   │                     equivalence, and confluence (no syntax involved)
 │   ├── infra_nom.v       Terms with explicit substitutions (n_sexp), swaps, free variables
 │   ├── aeq_equiv_es.v    α-equivalence and its properties (equivalence, stability under swaps)
 │   ├── msubst.v          Metasubstitution and its properties (incl. the Substitution Lemma)
-│   ├── ZtoConfl_nom.v    Z property and compositional Z property modulo α, and confluence
-│   ├── lx_nom.v          The λx-calculus and its confluence proof
+│   ├── ZtoConfl_nom.v    Instance of Zprop.v with n_sexp and α; rule-independent facts on
+│   │                     contextual closures (congruence, aeq_rule, equivariance, kstep)
+│   ├── beta_nom.v        β-reduction on n_sexp and the complete development B
+│   ├── es_nom.v          Generic confluence theorem (es_confluent) for any calculus
+│   │                     b + S, where S simulates metasubstitution and is collapsed by P
+│   ├── lx_nom.v          The λx-calculus as an instance of es_nom.v
 │   └── Metalib/          Copy of the Metalib library (atoms, finite sets, tactics),
 │                         with its licenses (LICENSE: MIT; LICENSE.LGPL-2.1)
 ├── latex/                The paper
