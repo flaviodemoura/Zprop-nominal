@@ -31,7 +31,8 @@ es_confluent : forall S : Rel n_sexp,
 ```
 
 A new calculus on `n_sexp` with the standard `b` rule needs only its rules
-and these two lemmas; see `lx_nom.v` for the λx-calculus.
+and these two lemmas; see `lx_nom.v` for the λx-calculus and `lxgc_nom.v`
+for the λxgc-calculus of Bloo and Rose.
 
 ## Repository structure
 
@@ -51,6 +52,7 @@ and these two lemmas; see `lx_nom.v` for the λx-calculus.
 │   ├── es_nom.v          Generic confluence theorem (es_confluent) for any calculus
 │   │                     b + S, where S simulates metasubstitution and is collapsed by P
 │   ├── lx_nom.v          The λx-calculus as an instance of es_nom.v
+│   ├── lxgc_nom.v        The λxgc-calculus (general garbage collection), a second instance
 │   └── Metalib/          Copy of the Metalib library (atoms, finite sets, tactics),
 │                         with its licenses (LICENSE: MIT; LICENSE.LGPL-2.1)
 ├── latex/                The paper

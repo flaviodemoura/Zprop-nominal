@@ -8,6 +8,7 @@ src/ZtoConfl_nom.v
 src/beta_nom.v
 src/es_nom.v
 src/lx_nom.v
+src/lxgc_nom.v
 src/Metalib/AssocList.v
 src/Metalib/CoqEqDec.v
 src/Metalib/CoqFSetDecide.v
