@@ -132,3 +132,12 @@ The files in `src/Metalib/` are a copy of the `Metalib/` directory of the
   `From Stdlib` instead of `From Coq`, the proof scripts in `MetatheoryAtom.v`
   were restructured with bullets, and blank lines and comments were added to
   `Metatheory.v` and `MetatheoryAtom.v`.
+- Finite sets of atoms are implemented differently from Metalib, so that sets
+  with the same elements are equal without axioms (`AtomSetImpl.eq_leibniz`).
+  Instead of unsorted lists (`FSetWeakList`), they are sorted lists
+  (`MSetList.MakeWithLeibniz` from the standard library, ordered via
+  `Atom.nat_of`, adapted to the FSet interface with `FSetCompat`). For this,
+  `MetatheoryAtom.v` adds the parameter `nat_of_inj` to `ATOM` and builds the
+  set module from the standard library, and in `FSetExtra.v` the functor
+  `Make` takes this module as an argument and the signature `WSfun` exports
+  `eq_leibniz`.

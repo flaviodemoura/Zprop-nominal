@@ -236,7 +236,12 @@ Proof.
   - intros u x Hsubst Hpure. inversion Hsubst. 
 Qed. 
 
-Axiom Eq_implies_equality: forall t1 t2, t1 =α t2 -> fv_nom t1 = fv_nom t2.
+(** $\alpha$-equivalent terms have the same free variables (Lemma [aeq_fv_nom]). Since finite sets of atoms are canonical (sorted lists, see [AtomSetImpl.eq_leibniz]), the two sets are equal, which allows rewriting under [atom_fresh]. *)
+
+Lemma Eq_implies_equality: forall t1 t2, t1 =α t2 -> fv_nom t1 = fv_nom t2.
+Proof.
+  intros t1 t2 H. apply AtomSetImpl.eq_leibniz. apply aeq_fv_nom. assumption.
+Qed.
 
 Lemma aeq_m_subst_in: forall t u u' x, u =α u' -> ({x := u}t) =α ({x := u'}t).
 Proof.

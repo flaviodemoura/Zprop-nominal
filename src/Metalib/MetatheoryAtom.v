@@ -15,6 +15,7 @@ Require Import Coq.Lists.List.
 Require Import Coq.Structures.Equalities.
 
 Require Import Coq.FSets.FSets.
+From Stdlib Require Import Lia MSetList Structures.Orders FSetCompat.
 Require Import Metalib.CoqListFacts.
 Require Import Metalib.FSetExtra.
 Require Import Metalib.FSetWeakNotin.
@@ -45,6 +46,8 @@ Module Type ATOM <: UsualDecidableType.
   Parameter fresh_not_in : forall l, ~ In (fresh l) l.
 
   Parameter nat_of : atom -> nat.
+
+  Parameter nat_of_inj : forall x y, nat_of x = nat_of y -> x = y.
 
   #[global]
   Hint Resolve eq_dec : core.
@@ -110,6 +113,9 @@ Module Atom : ATOM.
 
   Definition nat_of := fun (x : atom) => x.
 
+  Lemma nat_of_inj : forall x y, nat_of x = nat_of y -> x = y.
+  Proof. auto. Qed.
+
   Include HasUsualEq <+ UsualIsEq <+ UsualIsEqOrig.
 
   (* end hide *)
@@ -142,8 +148,41 @@ Proof. exact Atom.eq_dec. Defined.
     this library.  In order to avoid polluting Coq's namespace, we do
     not use [Module Export]. *)
 
+(** Atoms are ordered through [nat_of], and sets of atoms are sorted
+    lists without duplicates. With this representation, two sets with
+    the same elements are equal ([AtomSetImpl.eq_leibniz]), and this
+    is proved without axioms. *)
+
+Module AtomOT <: MSetList.OrderedTypeWithLeibniz.
+  Definition t := Atom.t.
+  Definition eq := @Logic.eq t.
+  #[global] Instance eq_equiv : Equivalence eq := eq_equivalence.
+  Definition lt x y := Atom.nat_of x < Atom.nat_of y.
+  #[global] Instance lt_strorder : StrictOrder lt.
+  Proof. split; [intros x H; unfold lt in H; lia | intros x y z; unfold lt; lia]. Qed.
+  #[global] Instance lt_compat : Proper (eq ==> eq ==> iff) lt.
+  Proof. intros x x' Hx y y' Hy. unfold eq in *. subst. reflexivity. Qed.
+  Definition compare x y := Nat.compare (Atom.nat_of x) (Atom.nat_of y).
+  Lemma compare_spec : forall x y, CompSpec eq lt x y (compare x y).
+  Proof.
+    intros x y. unfold compare.
+    destruct (Nat.compare_spec (Atom.nat_of x) (Atom.nat_of y)); constructor; auto.
+    apply Atom.nat_of_inj. assumption.
+  Qed.
+  Definition eq_dec := Atom.eq_dec.
+  Lemma eq_leibniz : forall x y, eq x y -> x = y. Proof. auto. Qed.
+End AtomOT.
+
+Module AtomMSet := MSetList.MakeWithLeibniz AtomOT.
+
+Module AtomSetBase <: FSetExtra.WSfunLeibniz Atom.
+  Include FSetCompat.Backport_WSets Atom AtomMSet.
+  Lemma eq_leibniz : forall s s', Equal s s' -> s = s'.
+  Proof. exact AtomMSet.eq_leibniz. Qed.
+End AtomSetBase.
+
 Module Import AtomSetImpl : FSetExtra.WSfun Atom :=
-  FSetExtra.Make Atom.
+  FSetExtra.Make Atom AtomSetBase.
 
 Notation atoms :=
   AtomSetImpl.t.

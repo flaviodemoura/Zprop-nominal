@@ -28,6 +28,10 @@ Module Type WSfun (X : DecidableType).
 
   Definition notin x L := ~ In x L.
 
+  (** Sets are canonical: two sets with the same elements are equal. *)
+
+  Parameter eq_leibniz : forall s s', Equal s s' -> s = s'.
+
   (** The predicate [fresh_list L n xs] holds when [xs] is a list of
       length [n] such that the elements are distinct from each other
       and from the elements of [L]. *)
@@ -49,9 +53,18 @@ End WSfun.
 (* *********************************************************************** *)
 (** * Implementation *)
 
-Module Make (X : DecidableType) <: WSfun X.
+(** The implementation is built from any implementation of finite sets
+    whose equality is Leibniz equality (in Metalib, sorted lists of
+    atoms, see [MetatheoryAtom]). *)
 
-  Include FSetWeakList.Make X.
+Module Type WSfunLeibniz (X : DecidableType).
+  Include CoqFSetInterface.WSfun X.
+  Parameter eq_leibniz : forall s s', Equal s s' -> s = s'.
+End WSfunLeibniz.
+
+Module Make (X : DecidableType) (B : WSfunLeibniz X) <: WSfun X.
+
+  Include B.
 
   Definition disjoint E F := Equal (inter E F) empty.
 
