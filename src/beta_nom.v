@@ -57,7 +57,7 @@ Proof.
     + apply fv_nom_remove.
         * assumption.
         * apply notin_remove_2. assumption.
-  - intros t' x Hnotin Hnotin'. change (B (n_app (n_app t1 t2) t')) with (n_app (B (n_app t1 t2)) (B t')). change (fv_nom (n_app (B (n_app t1 t2)) (B t'))) with (fv_nom (B (n_app t1 t2)) `union` fv_nom (B t')). apply notin_union; assumption.
+  - intros t' x Hnotin Hnotin'. change (B (n_app (n_app t1 t2) t')) with (n_app (B (n_app t1 t2)) (B t')). change (fv_nom (n_app (B (n_app t1 t2)) (B t'))) with (fv_nom (B (n_app t1 t2)) \u fv_nom (B t')). apply notin_union; assumption.
   - intros t' x Hnotin Hnotin'. simpl. apply notin_union.
     + apply notin_union.
       * simpl in Hnotin. apply notin_union_1 in Hnotin. assumption.
@@ -257,14 +257,14 @@ Proof.
                **** apply step_beta.
                **** apply aeq_sym. apply aeq_double_m_subst.
            *** apply refltrans_refl.
-        ** apply refltrans_composition with (let (z,_) := (atom_fresh (Metatheory.union (singleton x) (Metatheory.union (singleton x0) 
-                                                                                                         (Metatheory.union (fv_nom t3) (Metatheory.union (fv_nom t0) (fv_nom t4)))))) in 
+        ** apply refltrans_composition with (let (z,_) := (atom_fresh (singleton x \u singleton x0 \u 
+                                                                                                         fv_nom t3 \u fv_nom t0 \u fv_nom t4)) in 
                                              n_app (n_abs z ({x := t3} swap x0 z t0)) ({x := t3} t4)).
            *** default_simp. apply refltrans_n_app_left. apply refl. apply aeq_m_subst_abs_neq.
                **** assumption.
                **** repeat apply notin_union_3; auto. default_simp.
-           *** destruct (atom_fresh (Metatheory.union (singleton x) (Metatheory.union (singleton x0) 
-                                                                       (Metatheory.union (fv_nom t3) (Metatheory.union (fv_nom t0) (fv_nom t4)))))). apply rtrans with ({x := t3} ({x0 := t4} t0)).
+           *** destruct (atom_fresh (singleton x \u singleton x0 \u 
+                                                                       fv_nom t3 \u fv_nom t0 \u fv_nom t4)). apply rtrans with ({x := t3} ({x0 := t4} t0)).
                **** apply step_redex. apply beta_aeq_step with (n_app (n_abs x1 ({x := t3} swap x0 x1 t0)) ({x := t3} t4))
                                                                ({x1 := {x := t3} t4} ({x := t3} swap x0 x1 t0)).
                     ***** apply aeq_refl.
@@ -278,8 +278,8 @@ Proof.
     + intro Heq. subst. repeat rewrite m_subst_abs_eq. apply rtrans with (n_abs x t2).
       ** apply step_n_abs. assumption.
       ** apply refl. apply aeq_refl.
-    + intro Hneq. apply refltrans_composition with (let (z,_) := (atom_fresh (Metatheory.union (singleton x) (Metatheory.union (singleton x0) 
-                                                                                                                (Metatheory.union (fv_nom t1) (Metatheory.union (fv_nom t2) (fv_nom t3)))))) in 
+    + intro Hneq. apply refltrans_composition with (let (z,_) := (atom_fresh (singleton x \u singleton x0 \u 
+                                                                                                                fv_nom t1 \u fv_nom t2 \u fv_nom t3)) in 
                                                     (n_abs z ({x := t3} swap x0 z t1))).
       * default_simp. apply refl. apply aeq_m_subst_abs_neq.
         ** symmetry; assumption.
@@ -339,15 +339,15 @@ Proof.
       * symmetry; assumption.
   - intros t2 x Hpure1 Hpure2. simpl in *. case (x == y).
     + intro Heq. subst. repeat rewrite m_subst_abs_eq. simpl. apply refltrans_refl.
-    + intro Hneq. apply refltrans_composition with (let (z,_) := (atom_fresh (Metatheory.union (singleton y) (Metatheory.union (singleton x) (Metatheory.union (fv_nom t2) (fv_nom t1'))))) in (n_abs z ({x := (B t2)} (swap y z (B t1'))))).
-      * destruct (atom_fresh (Metatheory.union (singleton y) (Metatheory.union (singleton x) (Metatheory.union (fv_nom t2) (fv_nom t1'))))). apply refl. apply aeq_m_subst_abs_neq.
+    + intro Hneq. apply refltrans_composition with (let (z,_) := (atom_fresh (singleton y \u singleton x \u fv_nom t2 \u fv_nom t1')) in (n_abs z ({x := (B t2)} (swap y z (B t1'))))).
+      * destruct (atom_fresh (singleton y \u singleton x \u fv_nom t2 \u fv_nom t1')). apply refl. apply aeq_m_subst_abs_neq.
         ** assumption.
         ** apply notin_union.
            *** apply notin_B. do 2 apply notin_union_2 in n. apply notin_union_1 in n. assumption.
            *** apply notin_union.
                **** simpl. apply notin_remove_2. repeat apply notin_union_2 in n. apply notin_B. assumption.
                **** apply notin_union_2 in n. apply notin_union_1 in n. assumption.
-      * destruct (atom_fresh (Metatheory.union (singleton y) (Metatheory.union (singleton x) (Metatheory.union (fv_nom t2) (fv_nom t1'))))). apply refltrans_composition with (n_abs x0 ({x := B t2} B (swap y x0 t1'))).
+      * destruct (atom_fresh (singleton y \u singleton x \u fv_nom t2 \u fv_nom t1')). apply refltrans_composition with (n_abs x0 ({x := B t2} B (swap y x0 t1'))).
         ** apply refltrans_n_abs. apply refl. apply aeq_m_subst_out. apply aeq_swap_B.
         ** apply refltrans_composition with (n_abs x0 (B ({x := t2} swap y x0 t1'))).
            *** apply refltrans_n_abs. apply IH.
@@ -385,9 +385,9 @@ Proof.
                **** assumption.
         ** apply refl. apply aeq_B. apply aeq_app; try apply aeq_refl. rewrite aeq_m_subst_abs. rewrite eq_dec_refl. apply aeq_refl.           
       * intro Hneq. apply refltrans_composition with (let (z, _) := atom_fresh
-                                                          (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom (n_abs x' t)) (singleton x))) in
+                                                          (fv_nom t2 \u fv_nom (n_abs x' t) \u singleton x) in
                                           (B (n_app (n_abs z ({x := t2} swap x' z t)) ({x := t2} t2')))).
-        ** destruct (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom (n_abs x' t)) (singleton x)))) as [z]. simpl. 
+        ** destruct (atom_fresh (fv_nom t2 \u fv_nom (n_abs x' t) \u singleton x)) as [z]. simpl. 
            apply refltrans_composition with ({z := ({x := B t2} B t2')} ({x := B t2} swap x' z (B t))).
            *** apply refltrans_composition with ({x := B t2} ({z := B t2'} swap x' z (B t))).
                **** apply pure_beta_refltrans_m_subst_compat.
@@ -420,7 +420,7 @@ Proof.
                     ****** simpl. rewrite swap_size_eq. lia.
                     ****** apply pure_swap. inversion H1; subst. assumption.
                     ****** assumption.
-        ** destruct (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom (n_abs x' t)) (singleton x)))) as [z]. apply refl. apply aeq_B. apply aeq_app.
+        ** destruct (atom_fresh (fv_nom t2 \u fv_nom (n_abs x' t) \u singleton x)) as [z]. apply refl. apply aeq_B. apply aeq_app.
            *** apply aeq_sym. apply aeq_m_subst_abs_neq; assumption.
            *** apply aeq_refl.
     + intros t t' IH Hpure. repeat rewrite m_subst_app. change (B (n_app (n_app t t') t2')) with (n_app (B (n_app t t')) (B t2')). rewrite m_subst_app. change (B (n_app (n_app ({x := t2} t) ({x := t2} t')) ({x := t2} t2'))) with ((n_app (B (n_app ({x := t2} t) ({x := t2} t'))) (B ({x := t2} t2')))). apply refltrans_n_app.

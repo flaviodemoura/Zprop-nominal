@@ -166,8 +166,8 @@ Proof.
         * assumption.
     - destruct (x == z).
       + subst. repeat rewrite m_subst_abs_eq. apply refltrans_n_abs. apply refltrans_refl.
-      + apply refltrans_composition with (let (z',_) := (atom_fresh (Metatheory.union (singleton z) (Metatheory.union (singleton x)
-        (Metatheory.union (fv_nom t3) (Metatheory.union (fv_nom t1) (fv_nom t2)))))) in (n_abs z' ({x := t1} swap z z' t3))).
+      + apply refltrans_composition with (let (z',_) := (atom_fresh (singleton z \u singleton x \u
+        fv_nom t3 \u fv_nom t1 \u fv_nom t2)) in (n_abs z' ({x := t1} swap z z' t3))).
           * default_simp. apply refl. apply aeq_m_subst_abs_neq; default_simp.
           * default_simp. pose proof aeq_m_subst_abs_neq. apply refltrans_composition with (n_abs x0 ({x := t2} swap z x0 t3)).
             ** apply refltrans_n_abs. apply H0. rewrite swap_size_eq. lia.
@@ -177,8 +177,8 @@ Proof.
       + apply H0. simpl. lia.
     - destruct (x == z).
       * subst. repeat rewrite m_subst_sub_eq. apply refltrans_n_sub_in. apply H0. simpl. lia.
-      * apply refltrans_composition with (let (z',_) := (atom_fresh (Metatheory.union (singleton z) (Metatheory.union (singleton x)
-        (Metatheory.union (fv_nom ([z := t3_2] t3_1)) (Metatheory.union (fv_nom t1) (fv_nom t2)))))) in ([z' := {x := t1} t3_2] ({x := t1} swap z z' t3_1))).
+      * apply refltrans_composition with (let (z',_) := (atom_fresh (singleton z \u singleton x \u
+        fv_nom ([z := t3_2] t3_1) \u fv_nom t1 \u fv_nom t2)) in ([z' := {x := t1} t3_2] ({x := t1} swap z z' t3_1))).
             *** default_simp. apply refl. apply aeq_m_subst_sub_neq; default_simp.
             *** default_simp. apply refltrans_composition with ([x0 := {x := t2} t3_2] ({x := t2} swap z x0 t3_1)).
               **** apply refltrans_n_sub.

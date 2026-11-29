@@ -198,7 +198,7 @@ Proof.
                **** apply aeq_sym. unfold m_subst at 1. rewrite subst_rec_fun_equation. destruct (x == y).
                     ***** contradiction.
                     ***** destruct (atom_fresh
-                                      (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom (n_abs y t1')) (singleton x)))) as [z']. assert (Hnotin' := n0). apply notin_union_2 in n0. apply notin_union_1 in n0. simpl in n0. apply notin_remove_1 in n0. case (y == z'). 
+                                      (fv_nom t2 \u fv_nom (n_abs y t1') \u singleton x)) as [z']. assert (Hnotin' := n0). apply notin_union_2 in n0. apply notin_union_1 in n0. simpl in n0. apply notin_remove_1 in n0. case (y == z'). 
                     ****** intro Heq. subst. rewrite swap_id. case (z == z').
                     ******* intro Heq. subst. rewrite swap_id. apply aeq_refl.
                     ******* intro Hneq'. apply aeq_abs_diff.

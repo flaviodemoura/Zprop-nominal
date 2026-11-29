@@ -433,7 +433,7 @@ Lemma es_Z_comp_aeq: Z_comp_aeq es_red.
 Proof.
   unfold Z_comp_aeq. exists s_ctx, betax_ctx, P, B. split.
   - intros t1 t2; split.
-    + intro Hes. apply es_union in Hes. unfold Relation_Operators.union. tauto.
+    + intro Hes. apply es_union in Hes. destruct Hes; [right|left]; assumption.
     + intros [Hs|Hb].
       * apply s_rule. assumption.
       * apply b_rule. assumption.

@@ -14,10 +14,10 @@ Function subst_rec_fun (t:n_sexp) (u :n_sexp) (x:atom) {measure size t} : n_sexp
   match t with
   | n_var y => if (x == y) then u else t
   | n_abs y t1 => if (x == y) then t else let (z,_) :=
-    atom_fresh (fv_nom u `union` fv_nom t `union` {{x}}) in n_abs z (subst_rec_fun (swap y z t1) u x)
+    atom_fresh (fv_nom u \u fv_nom t \u {{x}}) in n_abs z (subst_rec_fun (swap y z t1) u x)
   | n_app t1 t2 => n_app (subst_rec_fun t1 u x) (subst_rec_fun t2 u x)
   | n_sub t1 y t2 => if (x == y) then n_sub t1 y (subst_rec_fun t2 u x) else let (z,_) :=
-    atom_fresh (fv_nom u `union` fv_nom t `union` {{x}}) in
+    atom_fresh (fv_nom u \u fv_nom t \u {{x}}) in
     n_sub (subst_rec_fun (swap y z t1) u x) z (subst_rec_fun t2 u x) end.
 Proof.
  - intros. simpl. rewrite swap_size_eq. auto.
@@ -57,7 +57,7 @@ Proof.
     + assumption.
   - intros u x Hfv. simpl in *. unfold m_subst in *. rewrite subst_rec_fun_equation. destruct (x == y). 
     + subst. apply aeq_refl. 
-    + destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y t1)) (singleton x)))) as [z]. case (z == y). 
+    + destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y t1) \u singleton x)) as [z]. case (z == y). 
       * intro Heq. subst. apply aeq_abs_same. apply aeq_trans with (swap y y t1).
         ** apply H. 
            *** reflexivity.
@@ -78,7 +78,7 @@ Proof.
   - intros u x Hfv. unfold m_subst in *. simpl in *. rewrite subst_rec_fun_equation. apply aeq_app.
     + apply IHt2. apply notin_union_1 in Hfv. assumption.
     + apply IHt1. apply notin_union_2 in Hfv. assumption.
-  - intros u x Hfv. simpl in *. unfold m_subst in *. rewrite subst_rec_fun_equation. destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_sub t1 y t2)) (singleton x)))). destruct (x == y). 
+  - intros u x Hfv. simpl in *. unfold m_subst in *. rewrite subst_rec_fun_equation. destruct (atom_fresh (fv_nom u \u fv_nom (n_sub t1 y t2) \u singleton x)). destruct (x == y). 
     + subst. apply aeq_sub_same.
       * apply aeq_refl.
       * apply notin_union_2 in Hfv. apply IHt1. assumption.
@@ -104,23 +104,23 @@ Proof.
                **** repeat apply notin_union_2 in n. apply notin_singleton_1 in n. apply notin_fv_nom_swap_neq; assumption.
 Qed.
 
-Lemma aeq_m_subst_abs: forall t u x y, {x := u}(n_abs y t) =α if (x == y) then (n_abs y t) else let (z,_) := atom_fresh (fv_nom u `union` fv_nom (n_abs y t) `union` {{x}}) in n_abs z (subst_rec_fun (swap y z t) u x).
+Lemma aeq_m_subst_abs: forall t u x y, {x := u}(n_abs y t) =α if (x == y) then (n_abs y t) else let (z,_) := atom_fresh (fv_nom u \u fv_nom (n_abs y t) \u {{x}}) in n_abs z (subst_rec_fun (swap y z t) u x).
 Proof.
   intros t u x y. destruct (x == y).
   - subst. unfold m_subst. rewrite subst_rec_fun_equation. rewrite eq_dec_refl. apply aeq_refl.
   - unfold m_subst. rewrite subst_rec_fun_equation. destruct (x == y).
     + simpl. contradiction.
-    + destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y t)) (singleton x)))). apply aeq_refl.
+    + destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y t) \u singleton x)). apply aeq_refl.
 Qed.
 
 (* tbr
-Lemma aeq_m_subst_sub: forall t1 t2 u x y, {x := u}(n_sub t1 y t2) =α if (x == y) then (n_sub t1 y ({x := u}t2)) else let (z,_) := atom_fresh (fv_nom u `union` fv_nom (n_sub t1 y t2) `union` {{x}}) in n_sub ({x := u}(swap y z t1)) z ({x := u}t2).
+Lemma aeq_m_subst_sub: forall t1 t2 u x y, {x := u}(n_sub t1 y t2) =α if (x == y) then (n_sub t1 y ({x := u}t2)) else let (z,_) := atom_fresh (fv_nom u \u fv_nom (n_sub t1 y t2) \u {{x}}) in n_sub ({x := u}(swap y z t1)) z ({x := u}t2).
 Proof.
   intros. destruct (x == y).
   - subst. unfold m_subst. rewrite subst_rec_fun_equation. rewrite eq_dec_refl. apply aeq_refl.
   - unfold m_subst. rewrite subst_rec_fun_equation. destruct (x == y).
     + simpl. contradiction.
-    + simpl. destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_sub t1 y t2)) (singleton x)))). apply aeq_refl.
+    + simpl. destruct (atom_fresh (fv_nom u \u fv_nom (n_sub t1 y t2) \u singleton x)). apply aeq_refl.
 Qed. *)
 
 Lemma m_subst_abs_eq: forall u x t, {x := u}(n_abs x t) = n_abs x t.
@@ -226,7 +226,7 @@ Proof.
     + assumption.
   - intros u x H1 H2. unfold m_subst in *. rewrite subst_rec_fun_equation. destruct (x == y).
     + assumption.
-    + destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y t1)) (singleton x)))) as [z Hnotin]. apply pure_abs. inversion H1; subst. pose proof pure_swap as H'. specialize (H' y z t1). pose proof H0 as H''. apply H' in H''. clear H'. apply IHt1.
+    + destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y t1) \u singleton x)) as [z Hnotin]. apply pure_abs. inversion H1; subst. pose proof pure_swap as H'. specialize (H' y z t1). pose proof H0 as H''. apply H' in H''. clear H'. apply IHt1.
       * reflexivity.
       * assumption.
       * assumption.
@@ -246,7 +246,7 @@ Proof.
     + apply aeq_refl.
   - intros u u' x Haeq. unfold m_subst in *. repeat rewrite subst_rec_fun_equation. destruct (x == y). 
     + apply aeq_refl. 
-    + pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (union (fv_nom u') (union (fv_nom (n_abs y t1)) (singleton x)))). apply aeq_abs_same. apply H. 
+    + pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (fv_nom u' \u fv_nom (n_abs y t1) \u singleton x)). apply aeq_abs_same. apply H. 
       * reflexivity.
       * assumption.
   - intros u u' x Haeq. unfold m_subst in *. rewrite subst_rec_fun_equation. apply aeq_sym. rewrite subst_rec_fun_equation. apply aeq_app.
@@ -258,7 +258,7 @@ Proof.
       * apply IHt1. assumption.
     + intro Hneq. unfold m_subst in *. rewrite subst_rec_fun_equation. apply aeq_sym. rewrite subst_rec_fun_equation. destruct (x == y).
       * contradiction.
-      * pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (union (fv_nom u') (union (fv_nom ([y := t2]t1)) (singleton x)))). apply aeq_sub_same.     
+      * pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (fv_nom u' \u fv_nom ([y := t2]t1) \u singleton x)). apply aeq_sub_same.     
         ** apply H.
            *** reflexivity.
            *** apply aeq_sym. assumption.
@@ -281,13 +281,13 @@ Proof.
       * intro Heq. subst. repeat rewrite m_subst_abs_eq. assumption. 
       * intro Hneq. unfold m_subst in *. repeat rewrite subst_rec_fun_equation. destruct (x == y).
         ** contradiction.
-        ** simpl. pose proof H3 as Haeq'. apply Eq_implies_equality in H3. rewrite H3. destruct (atom_fresh (union (fv_nom u) (union (remove y (fv_nom t2)) (singleton x)))) as [z]. apply aeq_abs_same. apply H.
+        ** simpl. pose proof H3 as Haeq'. apply Eq_implies_equality in H3. rewrite H3. destruct (atom_fresh (fv_nom u \u remove y (fv_nom t2) \u singleton x)) as [z]. apply aeq_abs_same. apply H.
            *** reflexivity. 
            *** apply aeq_swap. assumption. 
     + case (x == y). 
       * intro Heq. subst. rewrite m_subst_abs_eq. unfold m_subst in *. rewrite subst_rec_fun_equation. destruct (y == y0).
         ** contradiction.
-        ** destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y0 t2)) (singleton y)))) as [x]. apply aeq_trans with (n_abs x (swap y0 x t2)).
+        ** destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y0 t2) \u singleton y)) as [x]. apply aeq_trans with (n_abs x (swap y0 x t2)).
            *** apply aeq_trans with (n_abs y0 t2). 
                **** assumption.
                **** case (x == y0).
@@ -307,7 +307,7 @@ Proof.
            *** contradiction.
            *** destruct (x == y0).
                **** contradiction.
-               **** pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y0 t2)) (singleton x)))) as [x0]. apply  aeq_abs_same. apply H. 
+               **** pose proof Haeq as Hfv. apply Eq_implies_equality in Hfv. rewrite Hfv. destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y0 t2) \u singleton x)) as [x0]. apply  aeq_abs_same. apply H. 
                     ***** reflexivity.
                     ***** apply (aeq_swap _ _ y x0) in H5. rewrite H5. case (x0 == y0).
                     ****** intro Heq. subst. rewrite swap_id. rewrite (swap_symmetric _ y y0). rewrite swap_involutive. apply aeq_refl.
@@ -326,7 +326,7 @@ Proof.
         ** apply IHt1. assumption. 
       * intro Hneq. unfold m_subst in *. rewrite subst_rec_fun_equation. apply aeq_sym. rewrite subst_rec_fun_equation. destruct (x == y).
         ** contradiction.
-        ** pose proof H4 as Hfvt1. apply Eq_implies_equality in Hfvt1. pose proof H5 as Hfvt2. apply Eq_implies_equality in Hfvt2. simpl. rewrite Hfvt1. rewrite Hfvt2. destruct (atom_fresh (union (fv_nom u) (union (union (remove y (fv_nom t1')) (fv_nom t2')) (singleton x)))). apply aeq_sub_same.
+        ** pose proof H4 as Hfvt1. apply Eq_implies_equality in Hfvt1. pose proof H5 as Hfvt2. apply Eq_implies_equality in Hfvt2. simpl. rewrite Hfvt1. rewrite Hfvt2. destruct (atom_fresh (fv_nom u \u (remove y (fv_nom t1') \u fv_nom t2') \u singleton x)). apply aeq_sub_same.
            *** apply H. 
                **** apply aeq_size in H4. symmetry. assumption.
                **** apply aeq_swap. apply aeq_sym. assumption.
@@ -336,7 +336,7 @@ Proof.
         ** intro Heq. subst. contradiction. 
         ** intro Hneq. unfold m_subst in *. apply aeq_sym. rewrite subst_rec_fun_equation. destruct (y == y0).
            *** contradiction.
-           *** destruct (atom_fresh (union (fv_nom u) (union (fv_nom ([y0 := t2'] t1')) (singleton y)))). apply aeq_sub_diff.
+           *** destruct (atom_fresh (fv_nom u \u fv_nom ([y0 := t2'] t1') \u singleton y)). apply aeq_sub_diff.
                **** apply aeq_sym. apply IHt1. assumption. 
                **** repeat apply notin_union_2 in n0. apply notin_singleton_1 in n0. symmetry. assumption.
                **** pose proof n0 as Hfv. apply notin_union_2 in n0. apply notin_union_1 in n0. simpl in n0. apply notin_union_1 in n0. apply (aeq_swap _ _ y0 y) in H7. rewrite swap_involutive in H7. apply aeq_fv_nom in H7. rewrite <- H7 in n0. rewrite <- H7 in H6. case (x == y0).
@@ -363,7 +363,7 @@ Proof.
       * intro Hneq. case (x == y0).
         ** intro Heq. subst. rewrite m_subst_sub_eq. unfold m_subst. rewrite subst_rec_fun_equation. destruct (y0 == y).
            *** contradiction.
-           *** destruct (atom_fresh (union (fv_nom u) (union (fv_nom ([y := t2] t1)) (singleton y0)))). apply aeq_sub_diff.
+           *** destruct (atom_fresh (fv_nom u \u fv_nom ([y := t2] t1) \u singleton y0)). apply aeq_sub_diff.
                **** apply IHt1. assumption. 
                **** repeat apply notin_union_2 in n0. apply notin_singleton_1 in n0. symmetry. assumption.
                **** pose proof n0 as Hfv. apply notin_union_2 in n0. apply notin_union_1 in n0. simpl in n0. apply notin_union_1 in n0. apply (aeq_swap _ _ y0 y) in H7. rewrite swap_involutive in H7. apply aeq_fv_nom in H7. rewrite <- H7. case (x == y).
@@ -397,7 +397,7 @@ Proof.
            *** contradiction.
            *** apply aeq_sym. rewrite subst_rec_fun_equation. destruct (x == y0).
                **** contradiction.
-               ****  apply Eq_implies_equality in Haeq. simpl in *. rewrite Haeq. destruct (atom_fresh (union (fv_nom u) (union (union (remove y0 (fv_nom t1')) (fv_nom t2')) (singleton x)))). apply aeq_sub_same.
+               ****  apply Eq_implies_equality in Haeq. simpl in *. rewrite Haeq. destruct (atom_fresh (fv_nom u \u (remove y0 (fv_nom t1') \u fv_nom t2') \u singleton x)). apply aeq_sub_same.
                     ***** apply H.
                     ****** apply aeq_size in H7. rewrite swap_size_eq in H7. symmetry. assumption.
                     ****** apply (aeq_swap _ _ y x0) in H7. rewrite H7. apply aeq_sym. rewrite (swap_symmetric _ y x0). rewrite (swap_symmetric _ y0 y). rewrite (swap_symmetric _ y0 x0). case (x0 == y0).
@@ -432,7 +432,7 @@ Proof.
         ** symmetry in e. contradiction.
         ** destruct (vswap x y z == vswap x y y').
            *** apply (vswap_neq x y) in n. contradiction.
-           *** simpl. destruct (atom_fresh (union (fv_nom u) (union (remove y' (fv_nom t1)) (singleton z)))) as [x0]. destruct (atom_fresh (union (fv_nom (swap x y u)) (union (remove (vswap x y y') (fv_nom (swap x y t1))) (singleton (vswap x y z))))) as [x1]. simpl. case (x1 == vswap x y x0).
+           *** simpl. destruct (atom_fresh (fv_nom u \u remove y' (fv_nom t1) \u singleton z)) as [x0]. destruct (atom_fresh (fv_nom (swap x y u) \u remove (vswap x y y') (fv_nom (swap x y t1)) \u singleton (vswap x y z))) as [x1]. simpl. case (x1 == vswap x y x0).
                **** intro Heq. subst. apply aeq_abs_same. rewrite H. 
                     ***** rewrite <- swap_equivariance. apply aeq_refl.
                     ***** reflexivity.
@@ -489,7 +489,7 @@ Proof.
         ** symmetry in e. contradiction.
         ** destruct (vswap x y z == vswap x y y').
            *** apply (vswap_neq x y) in n. contradiction.
-           *** destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_sub t1 y' t2)) (singleton z)))). destruct (atom_fresh (union (fv_nom (swap x y u)) (union (fv_nom (n_sub (swap x y t1) (vswap x y y') (swap x y t2))) (singleton (vswap x y z))))). simpl in *. apply aeq_sym. case (x1 == vswap x y x0). 
+           *** destruct (atom_fresh (fv_nom u \u fv_nom (n_sub t1 y' t2) \u singleton z)). destruct (atom_fresh (fv_nom (swap x y u) \u fv_nom (n_sub (swap x y t1) (vswap x y y') (swap x y t2)) \u singleton (vswap x y z))). simpl in *. apply aeq_sym. case (x1 == vswap x y x0). 
                **** intro Heq. subst. apply aeq_sub_same. 
                     ***** rewrite <- swap_equivariance. apply H.
                     ****** reflexivity.
@@ -555,7 +555,7 @@ Proof.
         ** symmetry in e. contradiction.
         ** destruct (vswap x y z == vswap x y y').
            *** apply (vswap_neq x y) in n. contradiction.
-           *** simpl. destruct (atom_fresh (union (fv_nom u) (union (remove y' (fv_nom t1)) (singleton z)))) as[x0]. destruct (atom_fresh (union (fv_nom (swap x y u)) (union (remove (vswap x y y') (fv_nom (swap x y t1))) (singleton (vswap x y z))))) as [x1]. simpl. case (x1 == vswap x y x0).
+           *** simpl. destruct (atom_fresh (fv_nom u \u remove y' (fv_nom t1) \u singleton z)) as[x0]. destruct (atom_fresh (fv_nom (swap x y u) \u remove (vswap x y y') (fv_nom (swap x y t1)) \u singleton (vswap x y z))) as [x1]. simpl. case (x1 == vswap x y x0).
                **** intro Heq. subst. apply aeq_abs_same. rewrite H. 
                     ***** rewrite <- swap_equivariance. apply aeq_refl.
                     ***** reflexivity.
@@ -612,7 +612,7 @@ Proof.
         ** symmetry in e. contradiction.
         ** destruct (vswap x y z == vswap x y y').
            *** apply (vswap_neq x y) in n. contradiction.
-           *** destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_sub t1 y' t2)) (singleton z)))). destruct (atom_fresh (union (fv_nom (swap x y u)) (union (fv_nom (n_sub (swap x y t1) (vswap x y y') (swap x y t2))) (singleton (vswap x y z))))). simpl in *. apply aeq_sym. case (x1 == vswap x y x0). 
+           *** destruct (atom_fresh (fv_nom u \u fv_nom (n_sub t1 y' t2) \u singleton z)). destruct (atom_fresh (fv_nom (swap x y u) \u fv_nom (n_sub (swap x y t1) (vswap x y y') (swap x y t2)) \u singleton (vswap x y z))). simpl in *. apply aeq_sym. case (x1 == vswap x y x0). 
                **** intro Heq. subst. apply aeq_sub_same. 
                     ***** rewrite <- swap_equivariance. apply H.
                     ****** reflexivity.
@@ -665,11 +665,11 @@ Qed.
 
 (** The next lemma shows how the metasubstitution propagates through an abstraction whose bound variable [y] is different from the variable [x] being replaced: up to $\alpha$-equivalence, the bound variable is renamed to a fresh variable [z]. This renaming prevents the free variables of [u] from being captured by the abstraction: *)
 
-Lemma aeq_m_subst_abs_neq: forall t u x y z, x <> y -> z `notin` fv_nom u `union` fv_nom (n_abs y t) `union` {{x}} -> {x := u}(n_abs y t) =α n_abs z ({x := u}(swap y z t)).
+Lemma aeq_m_subst_abs_neq: forall t u x y z, x <> y -> z `notin` fv_nom u \u fv_nom (n_abs y t) \u {{x}} -> {x := u}(n_abs y t) =α n_abs z ({x := u}(swap y z t)).
 Proof.
   intros t u x y z H1 H2. unfold m_subst. rewrite subst_rec_fun_equation. destruct (x == y).
   - subst. contradiction.
-  - destruct (atom_fresh (union (fv_nom u) (union (fv_nom (n_abs y t)) (singleton x)))). case (x0 == z).
+  - destruct (atom_fresh (fv_nom u \u fv_nom (n_abs y t) \u singleton x)). case (x0 == z).
     + intro Heq. subst. apply aeq_refl.
     + intro Hneq. apply aeq_abs_diff.
       * assumption.
@@ -706,7 +706,7 @@ Qed.
 (* begin hide *)
 Corollary aeq_m_subst_n_abs_neq_notin: forall t1 t2 x y, x <> y -> x `notin` fv_nom t2 -> {y := t2} (n_abs x t1) =α n_abs x ({y := t2} t1).
 Proof.
-  intros t1 t2 x y Hneq Hnotin. apply aeq_trans with (let (z,_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1) (Metatheory.union (singleton y) (singleton x))))) in n_abs z ({y := t2} (swap z x t1))).
+  intros t1 t2 x y Hneq Hnotin. apply aeq_trans with (let (z,_) := (atom_fresh (fv_nom t2 \u fv_nom t1 \u singleton y \u singleton x)) in n_abs z ({y := t2} (swap z x t1))).
   - default_simp. rewrite (swap_symmetric _ x0 x). apply aeq_m_subst_abs_neq.
     + symmetry; assumption.
     + apply notin_union.
@@ -730,11 +730,11 @@ Proof.
       * apply aeq_sym. rewrite (swap_symmetric _ x x0). apply aeq_swap_m_subst.
 Qed. 
 
-Lemma aeq_m_subst_sub_neq : forall t1 t2 u x y z, x <> y -> z `notin` fv_nom u `union` fv_nom ([y := t2]t1) `union` {{x}} -> {x := u}([y := t2]t1) =α ([z := ({x := u}t2)]({x := u}(swap y z t1))).
+Lemma aeq_m_subst_sub_neq : forall t1 t2 u x y z, x <> y -> z `notin` fv_nom u \u fv_nom ([y := t2]t1) \u {{x}} -> {x := u}([y := t2]t1) =α ([z := ({x := u}t2)]({x := u}(swap y z t1))).
 Proof.
   intros t1 t2 u x y z H1 H2. unfold m_subst. rewrite subst_rec_fun_equation. destruct (x == y). 
   - contradiction.
-  - destruct (atom_fresh (union (fv_nom u) (union (fv_nom ([y := t2]t1)) (singleton x)))). destruct (x0 == z).
+  - destruct (atom_fresh (fv_nom u \u fv_nom ([y := t2]t1) \u singleton x)). destruct (x0 == z).
     + subst. apply aeq_refl.
     + apply aeq_sub_diff.
       * apply aeq_refl.
@@ -778,14 +778,14 @@ Proof.
       + repeat rewrite m_subst_var_neq; try assumption. apply aeq_refl.
     - destruct (x == z).
       + subst. repeat rewrite m_subst_abs_eq. apply aeq_refl.
-      + apply aeq_trans with (let (z0,_) := (atom_fresh (Metatheory.union (fv_nom t1) (Metatheory.union (fv_nom t2)
-               (Metatheory.union (fv_nom (n_abs z t)) (singleton x))))) in ({x := t1}(n_abs z0 ({x := t2} swap z z0 t)))).
+      + apply aeq_trans with (let (z0,_) := (atom_fresh (fv_nom t1 \u fv_nom t2 \u
+               fv_nom (n_abs z t) \u singleton x)) in ({x := t1}(n_abs z0 ({x := t2} swap z z0 t)))).
         * default_simp. apply aeq_m_subst_out. apply aeq_m_subst_abs_neq.
           ** assumption.
           ** apply notin_union_3; auto.
         * default_simp. pose proof aeq_m_subst_abs_neq.  apply aeq_trans with (n_abs x0 ({x := {x := t1} t2} (swap z x0 t))).
-          ** apply aeq_trans with (let (z0,_) := (atom_fresh (Metatheory.union (fv_nom t1) (Metatheory.union (fv_nom t2)
-               (Metatheory.union (fv_nom (n_abs z t)) (Metatheory.union (singleton x0) (Metatheory.union (singleton x) (singleton z))))))) in (n_abs z0 ({x := t1} (swap x0 z0 ({x := t2} swap z x0 t))))).
+          ** apply aeq_trans with (let (z0,_) := (atom_fresh (fv_nom t1 \u fv_nom t2 \u
+               fv_nom (n_abs z t) \u singleton x0 \u singleton x \u singleton z)) in (n_abs z0 ({x := t1} (swap x0 z0 ({x := t2} swap z x0 t))))).
             *** default_simp. apply aeq_m_subst_abs_neq; auto. apply notin_union_3.
               **** auto.
               **** apply notin_union_3; try auto. simpl. apply notin_remove_2. apply fv_nom_remove.
@@ -820,9 +820,9 @@ Proof.
       + subst. repeat rewrite m_subst_sub_eq. apply aeq_sub_same.
         * reflexivity.
         * apply H. simpl. lia.
-      + apply aeq_trans with (let (z0,_) := (atom_fresh (Metatheory.union (fv_nom t3) (Metatheory.union (fv_nom t4)
-               (Metatheory.union (fv_nom t1) (Metatheory.union (fv_nom t2) (Metatheory.union (singleton z) 
-              (singleton x))))))) in (({x := t1} ([z0 := {x := t2} t4] ({x := t2} swap z z0 t3))))).
+      + apply aeq_trans with (let (z0,_) := (atom_fresh (fv_nom t3 \u fv_nom t4 \u
+               fv_nom t1 \u fv_nom t2 \u singleton z \u 
+              singleton x)) in (({x := t1} ([z0 := {x := t2} t4] ({x := t2} swap z z0 t3))))).
         * default_simp. apply aeq_m_subst_out. apply aeq_m_subst_sub_neq; default_simp.
         * default_simp. apply aeq_trans with ([x0 := {x := {x := t1} t2} t4] ({x := {x := t1} t2} swap z x0 t3)).
           ** apply aeq_trans with ([x0 := {x := t1} ({x := t2} t4)] ({x := t1} swap x0 x0 ({x := t2} swap z x0 t3))).
@@ -856,7 +856,7 @@ Proof.
              *** assumption.
              *** assumption.
       + intros t1 t2 x Hnotin y Hneq Hnotin'. simpl in *. apply notin_remove_1 in Hnotin. destruct Hnotin as [Heq | Hnotin].
-        * subst. unfold vswap. rewrite eq_dec_refl. apply aeq_trans with (let (z,_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1') (Metatheory.union (fv_nom (swap x y t1)) (Metatheory.union (singleton y) (singleton x)))))) in n_abs z ({y := t2} (swap x z t1'))).
+        * subst. unfold vswap. rewrite eq_dec_refl. apply aeq_trans with (let (z,_) := (atom_fresh (fv_nom t2 \u fv_nom t1' \u fv_nom (swap x y t1) \u singleton y \u singleton x)) in n_abs z ({y := t2} (swap x z t1'))).
           ** default_simp. assert (Hneq': x0 <> x). { repeat apply notin_union_2 in n. apply notin_singleton_1 in n. symmetry; assumption. }
              apply aeq_trans with (n_abs x0 ({x := t2}(swap y x0 (swap x y t1')))).
              *** apply aeq_m_subst_abs_neq.
@@ -888,7 +888,7 @@ Proof.
                       ***** simpl. apply notin_remove_2. apply notin_union_2 in n. apply notin_union_1 in n. assumption.
                       ***** auto.
         * unfold vswap. destruct (z == x).
-          ** subst.  apply aeq_trans with (let (z,_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1') (Metatheory.union (fv_nom (swap x y t1)) (Metatheory.union (singleton y) (singleton x)))))) in n_abs z ({y := t2} (swap x z t1'))).
+          ** subst.  apply aeq_trans with (let (z,_) := (atom_fresh (fv_nom t2 \u fv_nom t1' \u fv_nom (swap x y t1) \u singleton y \u singleton x)) in n_abs z ({y := t2} (swap x z t1'))).
           *** default_simp. assert (Hneq': x0 <> x). { repeat apply notin_union_2 in n. apply notin_singleton_1 in n. symmetry; assumption. }
              apply aeq_trans with (n_abs x0 ({x := t2}(swap y x0 (swap x y t1')))).
              **** apply aeq_m_subst_abs_neq.
@@ -921,7 +921,7 @@ Proof.
                       ****** auto.
           ** destruct (z == y).
             *** subst. repeat rewrite m_subst_abs_eq. apply aeq_abs_diff; try assumption. rewrite swap_symmetric. apply aeq_refl.
-            *** apply aeq_trans with (let (z0,_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1') (Metatheory.union (fv_nom (swap x y t1)) (Metatheory.union (singleton y) (singleton x)))))) in n_abs z0 ({y := t2} (swap z z0 t1'))).
+            *** apply aeq_trans with (let (z0,_) := (atom_fresh (fv_nom t2 \u fv_nom t1' \u fv_nom (swap x y t1) \u singleton y \u singleton x)) in n_abs z0 ({y := t2} (swap z z0 t1'))).
               **** default_simp. apply aeq_trans with (n_abs x0 ({x := t2} swap z x0 (swap x y t1'))).
                 ***** apply aeq_m_subst_abs_neq.
                   ****** symmetry; assumption.
@@ -956,9 +956,9 @@ Proof.
           ** assumption.
           ** assumption.
       + intros t1 t2 x Hnotin y Hneq Hnotin'. simpl in *. unfold vswap. destruct (z == x).
-        * apply aeq_trans with (let (z,_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1') (Metatheory.union (fv_nom (swap x y t1)) 
-          (Metatheory.union (fv_nom t1'') (Metatheory.union (singleton y) (singleton x))))))) in ([z := {x := t2} swap x y t1''] ({x := t2} swap y z (swap x y t1')))).
-          ** destruct (atom_fresh (union (fv_nom t2) (union (fv_nom t1') (union (fv_nom (swap x y t1)) (union (fv_nom t1'') (union (singleton y) (singleton x))))))).  
+        * apply aeq_trans with (let (z,_) := (atom_fresh (fv_nom t2 \u fv_nom t1' \u fv_nom (swap x y t1) \u 
+          fv_nom t1'' \u singleton y \u singleton x)) in ([z := {x := t2} swap x y t1''] ({x := t2} swap y z (swap x y t1')))).
+          ** destruct (atom_fresh (fv_nom t2 \u fv_nom t1' \u fv_nom (swap x y t1) \u fv_nom t1'' \u singleton y \u singleton x)).  
              apply aeq_m_subst_sub_neq.
             *** assumption.
             *** apply notin_union.
@@ -1004,10 +1004,10 @@ Proof.
               **** contradiction.
               **** assumption.
             *** rewrite swap_symmetric. apply aeq_refl.
-          ** apply aeq_trans with (let (z',_) := (atom_fresh (Metatheory.union (fv_nom t2) (Metatheory.union (fv_nom t1') (Metatheory.union (singleton z)
-          (Metatheory.union (fv_nom t1'') (Metatheory.union (singleton y) (singleton x))))))) in ([z' := {x := t2} swap x y t1''] ({x := t2} swap z z' (swap x y t1')))).
-            *** destruct (atom_fresh (union (fv_nom t2) (union (fv_nom t1')
-           (union (singleton z) (union (fv_nom t1'') (union (singleton y) (singleton x))))))). apply aeq_m_subst_sub_neq.
+          ** apply aeq_trans with (let (z',_) := (atom_fresh (fv_nom t2 \u fv_nom t1' \u singleton z \u
+          fv_nom t1'' \u singleton y \u singleton x)) in ([z' := {x := t2} swap x y t1''] ({x := t2} swap z z' (swap x y t1')))).
+            *** destruct (atom_fresh (fv_nom t2 \u fv_nom t1' \u
+           singleton z \u fv_nom t1'' \u singleton y \u singleton x)). apply aeq_m_subst_sub_neq.
               **** symmetry; assumption.
               **** apply notin_union.
               ***** apply notin_union_1 in n1. assumption.
@@ -1069,7 +1069,7 @@ Proof.
         * assumption.
         * apply notin_remove_2. simpl. apply notin_remove_3. reflexivity.
     + intro Hneq'. destruct (y == z). 
-      * subst. rewrite m_subst_abs_eq. pose proof aeq_m_subst_abs_neq as Habs. pick fresh w for (union (fv_nom t3) (union (fv_nom t2) (union (fv_nom (n_abs z t11)) (singleton x)))). specialize (Habs t11 t2 x z w). apply aeq_trans with ({z := t3} n_abs w ({x := t2} swap z w t11)). 
+      * subst. rewrite m_subst_abs_eq. pose proof aeq_m_subst_abs_neq as Habs. pick fresh w for (fv_nom t3 \u fv_nom t2 \u fv_nom (n_abs z t11) \u singleton x). specialize (Habs t11 t2 x z w). apply aeq_trans with ({z := t3} n_abs w ({x := t2} swap z w t11)). 
         ** apply aeq_m_subst_out. apply Habs. 
            *** assumption.
            *** apply notin_union_2 in Fr. assumption.
@@ -1110,7 +1110,7 @@ Proof.
                     ******* assumption.
                     ******* apply not_eq_sym. assumption.
                     ****** apply notin_singleton. repeat apply notin_union_2 in Fr. apply notin_singleton_1 in Fr. assumption.          
-      * pose proof aeq_m_subst_abs_neq as Habs. pick fresh w for (union (fv_nom t3) (union (fv_nom t2) (union (fv_nom (n_abs z t11)) (union (singleton x) (singleton y))))). specialize (Habs t11 t2 x z w). apply aeq_trans with ({y := t3} n_abs w ({x := t2} swap z w t11)). 
+      * pose proof aeq_m_subst_abs_neq as Habs. pick fresh w for (fv_nom t3 \u fv_nom t2 \u fv_nom (n_abs z t11) \u singleton x \u singleton y). specialize (Habs t11 t2 x z w). apply aeq_trans with ({y := t3} n_abs w ({x := t2} swap z w t11)). 
         *** apply aeq_m_subst_out. apply Habs.
             **** symmetry. assumption.
             **** apply notin_union_2 in Fr. pose proof AtomSetProperties.union_assoc as H'. specialize (H' (fv_nom (n_abs z t11)) (singleton x) (singleton y)). rewrite <- H' in Fr. rewrite <- AtomSetProperties.union_assoc in Fr. apply notin_union_1 in Fr. assumption.
@@ -1146,7 +1146,7 @@ Proof.
   + apply IHt12; assumption.
   + apply IHt1_1; assumption.
 - intros t2 t3 x y Hneq Hfv. case (z == x).
-  + intro Heq. subst. rewrite m_subst_sub_eq. pick fresh w for (union (fv_nom t3) (union (fv_nom t2) (union (fv_nom ([x := t12]t11)) (singleton y)))). pose proof aeq_m_subst_sub_neq as Hsubneq. specialize (Hsubneq t11 t12 t3 y x w). apply aeq_trans with ({x := {y := t3} t2} ([w := {y := t3} t12] ({y := t3} swap x w t11))).
+  + intro Heq. subst. rewrite m_subst_sub_eq. pick fresh w for (fv_nom t3 \u fv_nom t2 \u fv_nom ([x := t12]t11) \u singleton y). pose proof aeq_m_subst_sub_neq as Hsubneq. specialize (Hsubneq t11 t12 t3 y x w). apply aeq_trans with ({x := {y := t3} t2} ([w := {y := t3} t12] ({y := t3} swap x w t11))).
     * case (x == w). 
       ** intro Heq. subst. rewrite m_subst_sub_eq. rewrite swap_id. pose proof aeq_m_subst_sub_neq as Hsubneq'. specialize (Hsubneq' t11 ({w := t2} t12) t3 y w w). rewrite Hsubneq'. 
          *** apply aeq_sub_same. 
@@ -1211,7 +1211,7 @@ Proof.
                   ******* assumption.
                   ***** apply notin_union_2 in Fr. apply notin_union_2 in Fr. apply notin_union_1 in Fr. simpl in Fr. apply notin_union_2 in Fr. assumption.
              **** repeat apply notin_union_2 in Fr. assumption.
-  + intro Hneq'. pick fresh w for (union (fv_nom t3) (union (fv_nom t2) (union (fv_nom ([z := t12]t11)) (union (singleton x) (singleton y))))). pose proof aeq_m_subst_sub_neq as Hsubneq. specialize (Hsubneq t11 t12 t2 x z w). apply aeq_trans with ({y := t3} ([w := {x := t2} t12] ({x := t2} swap z w t11))).
+  + intro Hneq'. pick fresh w for (fv_nom t3 \u fv_nom t2 \u fv_nom ([z := t12]t11) \u singleton x \u singleton y). pose proof aeq_m_subst_sub_neq as Hsubneq. specialize (Hsubneq t11 t12 t2 x z w). apply aeq_trans with ({y := t3} ([w := {x := t2} t12] ({x := t2} swap z w t11))).
     * apply aeq_m_subst_out. pose proof aeq_m_subst_sub_neq as Hsubneq'. specialize (Hsubneq' t11 t12 t2 x z w). rewrite Hsubneq'.
       ** apply aeq_refl.
       ** symmetry. assumption.

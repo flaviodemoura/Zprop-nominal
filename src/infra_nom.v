@@ -309,8 +309,8 @@ Fixpoint fv_nom (t : n_sexp) : atoms :=
   match t with
   | n_var x => {{x}}
   | n_abs x t1 => remove x (fv_nom t1)
-  | n_app t1 t2 => fv_nom t1 `union` fv_nom t2
-  | n_sub t1 x t2 => (remove x (fv_nom t1)) `union` fv_nom t2
+  | n_app t1 t2 => fv_nom t1 \u fv_nom t2
+  | n_sub t1 x t2 => (remove x (fv_nom t1)) \u fv_nom t2
   end.
 
 Lemma notin_fv_nom_swap : forall z y t, z `notin` fv_nom t -> y `notin` fv_nom (swap y z t).
