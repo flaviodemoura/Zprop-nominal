@@ -31,9 +31,6 @@ Inductive gcx : Rel n_sexp :=
 | gcx_abs2 : forall (t1 t2: n_sexp) (x y: atom),
     x <> y -> x `notin` fv_nom t2 ->
     gcx (n_sub (n_abs x t1) y t2) (n_abs x (n_sub t1 y t2))
-| gcx_abs3 : forall (t1 t2: n_sexp) (x y z: atom), x <> y -> z <> x -> z <> y ->
-    x `in` fv_nom t2 -> z `notin` fv_nom t1 -> z `notin` fv_nom t2 ->
-    gcx (n_sub (n_abs x t1) y t2) (n_abs z (n_sub (swap x z t1) y t2))
 | gcx_app : forall (t1 t2 t3: n_sexp) (y: atom),
     gcx (n_sub (n_app t1 t2) y t3) (n_app (n_sub t1 y t3) (n_sub t2 y t3)).
 
@@ -54,7 +51,6 @@ Proof.
   - apply gcx_gc. simpl. apply notin_singleton. assumption.
   - apply gcx_gc. simpl. apply notin_remove_3. reflexivity.
   - apply gcx_abs2; assumption.
-  - apply gcx_abs3; assumption.
   - apply gcx_app.
 Qed.
 
@@ -82,7 +78,6 @@ Proof.
   - apply scx_rule_P. apply step_var.
   - simpl. apply aeq_m_subst_notin. apply notin_P. assumption.
   - apply scx_rule_P. apply step_abs2; assumption.
-  - apply scx_rule_P. apply step_abs3; assumption.
   - apply scx_rule_P. apply step_app.
 Qed.
 

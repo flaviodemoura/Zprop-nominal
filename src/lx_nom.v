@@ -53,15 +53,14 @@ The %{\tt b}% step, defined in [es_nom] as [betax], is as the reduction of a $\b
  \esub{x}{y}{t} & \to_{gc} & x & \\
  \esub{(\lambda_y.t_1)}{y}{t_2} & \to_{abs1} & \lambda_y.t_1 & \\
  \esub{(\lambda_x.t_1)}{y}{t_2} & \to_{abs2} & \lambda_x.(\esub{t_1}{y}{t_2}) & \mbox{, if } x \notin fv(t_2). \\
- \esub{(\lambda_x.t_1)}{y}{t_2} & \to_{abs3} & \lambda_z.(\esub{\swap{x}{z}{t_1}}{y}{t_2}) & \mbox{, where } z \mbox{ is fresh} \\ &&& \mbox{and } x \in fv(t_2). \\
  \esub{(t_1\ t_2)}{y}{t_3} & \to_{app} & (\esub{t_1}{y}{t_3})\ (\esub{t_2}{y}{t_3}) &
 \end{array}
 \end{equation}
 \end{tcolorbox}%
 
-The propagation of a substitution through an abstraction is split into three rules, which ensure that free variables are not captured. In $abs1$, $y$ does not occur free in $\lambda_y.t_1$, so the substitution $[y:= t_2]$ has no effect. In $abs2$, the substitution is propagated inside the abstraction without renaming $x$, since $x$ does not occur free in $t_2$. Finally, in $abs3$, $x$ must be renamed to a fresh variable, since $x$ occurs free in $t_2$. Note that %\cite{nakazawaCompositionalConfluenceProofs2016}% works modulo $\alpha$-equivalence and therefore needs only one rule for abstraction: $\esub{(\lambda_x.t_1)}{y}{t_2} \to \lambda_x.(\esub{t_1}{y}{t_2})$, i.e., it assumes that bound variables are renamed as needed to avoid capturing free variables.
+The propagation of a substitution through an abstraction is given by two rules. In $abs1$, $y$ does not occur free in $\lambda_y.t_1$, so the substitution $[y:= t_2]$ has no effect. In $abs2$, the substitution is propagated inside the abstraction, provided that $x$ does not occur free in $t_2$. When $x \in fv(t_2)$, no extra rule is needed: since the rules are applied modulo $\alpha$-equivalence (see [aeq_rule] in [ZtoConfl_nom]), the bound variable $x$ is first renamed to a fresh variable, and then $abs2$ applies (Lemma [scx_abs_rename] below). This is as close as we can get to %\cite{nakazawaCompositionalConfluenceProofs2016}%, which works modulo $\alpha$-equivalence and needs only one rule for abstraction, $\esub{(\lambda_x.t_1)}{y}{t_2} \to \lambda_x.(\esub{t_1}{y}{t_2})$, assuming that bound variables are renamed as needed. The rule $abs1$ is still needed, because without composition of substitutions the term $\esub{t_1}{y}{t_2}$ cannot in general be reduced to $t_1$ when $y \notin fv(t_1)$.
 
-To summarize the notation, ${\to_x} = {\to_{var}} \cup {\to_{gc}} \cup {\to_{abs1}} \cup {\to_{abs2}} \cup {\to_{abs3}} \cup {\to_{app}}$ and ${\to_{lx}} = {\to_b} \cup {\to_x}$.
+To summarize the notation, ${\to_x} = {\to_{var}} \cup {\to_{gc}} \cup {\to_{abs1}} \cup {\to_{abs2}} \cup {\to_{app}}$ and ${\to_{lx}} = {\to_b} \cup {\to_x}$.
 
 *)
 
@@ -76,9 +75,6 @@ Inductive scx : Rel n_sexp :=
 | step_abs2 : forall (t1 t2: n_sexp) (x y: atom),
     x <> y -> x `notin` fv_nom t2 ->
     scx (n_sub (n_abs x t1) y t2)  (n_abs x (n_sub t1 y t2))
-| step_abs3 : forall (t1 t2: n_sexp) (x y z: atom), x <> y -> z <> x -> z <> y ->
-    x `in` fv_nom t2 -> z `notin` fv_nom t1 -> z `notin` fv_nom t2 ->
-    scx (n_sub (n_abs x t1) y t2)  (n_abs z (n_sub (swap x z t1) y t2))
 | step_app : forall (t1 t2 t3: n_sexp) (y: atom),
     scx (n_sub (n_app t1 t2) y t3) (n_app (n_sub t1 y t3) (n_sub t2 y t3)).
 
@@ -89,6 +85,23 @@ Similarly to the rule [-->b], the contextual closure of the rules of the inducti
 
 Notation scx_aeq := (aeq_rule scx).
 Notation scx_aeq_step := (aeq_rule_step scx).
+
+(** Since rules are applied modulo $\alpha$-equivalence, there is no need for a rule that renames the bound variable when it occurs free in the substitute: the renaming is an $\alpha$-step at the redex, followed by an $abs2$-step. The usual rule
+%\[ \esub{(\lambda_x.t_1)}{y}{t_2} \to \lambda_z.(\esub{\swap{x}{z}{t_1}}{y}{t_2}), \quad \mbox{where } z \mbox{ is fresh}, \]%
+is therefore derivable in one step, even without the condition $x \in fv(t_2)$: *)
+
+Lemma scx_abs_rename: forall (t1 t2: n_sexp) (x y z: atom), x <> y -> z <> x -> z <> y ->
+    z `notin` fv_nom t1 -> z `notin` fv_nom t2 ->
+    scx_aeq (n_sub (n_abs x t1) y t2) (n_abs z (n_sub (swap x z t1) y t2)).
+Proof.
+  intros t1 t2 x y z Hxy Hzx Hzy Hz1 Hz2.
+  apply scx_aeq_step with (n_sub (n_abs z (swap x z t1)) y t2) (n_abs z (n_sub (swap x z t1) y t2)).
+  - apply aeq_sub_same.
+    + apply aeq_sym. apply aeq_abs_diff; [assumption | assumption | apply aeq_refl].
+    + apply aeq_refl.
+  - apply step_abs2; assumption.
+  - apply aeq_refl.
+Qed.
 
 Definition scx_ctx t u := ctx scx_aeq t u. 
 Notation "t →x u" := (scx_ctx t u) (at level 60).
@@ -149,16 +162,12 @@ Proof.
       * unfold m_subst. rewrite subst_rec_fun_equation. rewrite eq_dec_refl. apply refltrans_refl.
     + intro Hneq. pose proof in_or_notin as Hin. specialize (Hin y (fv_nom t2)). destruct Hin as [Hin | Hnotin].
       * pick fresh z for ({{x}} \u {{y}} \u fv_nom t1' \u fv_nom t2). apply rtrans with (n_abs z ([x := t2] (swap y z t1'))).
-        ** apply step_redex. apply scx_aeq_step with ([x := t2] n_abs y t1') (n_abs z ([x := t2] swap y z t1')).
-           *** apply aeq_refl.
-           *** apply step_abs3.
-               **** symmetry; assumption.
-               **** apply notin_union_2 in Fr. apply notin_union_1 in Fr. apply notin_singleton_1 in Fr. symmetry; assumption.
-               **** apply notin_union_1 in Fr. apply notin_singleton_1 in Fr. symmetry; assumption.
-               **** assumption.
-               **** do 2 apply notin_union_2 in Fr. apply notin_union_1 in Fr. assumption.
-               **** repeat apply notin_union_2 in Fr. assumption.
-           *** apply aeq_refl.
+        ** apply step_redex. apply scx_abs_rename.
+           *** symmetry; assumption.
+           *** apply notin_union_2 in Fr. apply notin_union_1 in Fr. apply notin_singleton_1 in Fr. symmetry; assumption.
+           *** apply notin_union_1 in Fr. apply notin_singleton_1 in Fr. symmetry; assumption.
+           *** do 2 apply notin_union_2 in Fr. apply notin_union_1 in Fr. assumption.
+           *** repeat apply notin_union_2 in Fr. assumption.
         ** apply refltrans_composition with (n_abs z ({x := t2} swap y z t1')).
            *** apply refltrans_n_abs. apply IH.
                **** simpl. rewrite swap_size_eq. lia.
@@ -245,7 +254,7 @@ Proof.
   \begin{enumerate}
    \item If $y\in fv(t_2)$, let $z$ be a fresh variable. Then
      $\begin{array}{llll}
-       [x := t_2](\lambda_y.t_1') & \longrightarrow_{abs3} &       \lambda_z. [x := t_2](\swap{y}{z}{t_1'}) & \tto_x^{(i.h.)} \\ \lambda_z.\metasub{(\swap{y}{z}{t_1'})}{x}{t_2} & \stackrel{(\star)}{=_\alpha} & \metasub{(\lambda_y.t_1')}{x}{t_2}. & \end{array}$
+       [x := t_2](\lambda_y.t_1') & =_\alpha\longrightarrow_{abs2} &       \lambda_z. [x := t_2](\swap{y}{z}{t_1'}) & \tto_x^{(i.h.)} \\ \lambda_z.\metasub{(\swap{y}{z}{t_1'})}{x}{t_2} & \stackrel{(\star)}{=_\alpha} & \metasub{(\lambda_y.t_1')}{x}{t_2}. & \end{array}$
    \item If $y\notin fv(t_2)$ then $[x := t_2](\lambda_y.t_1') \longrightarrow_{abs2} \lambda_y.([x := t_2] t_1') \tto_x^{(i.h.)} \lambda_y.(\metasub{t_1'}{x}{t_2}) \stackrel{(\star)}{=_\alpha}  \metasub{(\lambda_y.t_1')}{x}{t_2}$. 
   \end{enumerate}
 \noindent where the ($\star$) step (in both subcases) is intuitively simple but has a tricky proof since the definition (\ref{msubst}) of metasubstitution systematically renames variables whenever it crosses an abstraction. \hfill$\Box$
@@ -283,20 +292,6 @@ Proof.
                **** assumption.
                **** apply notin_P. assumption.
            *** assumption.
-    + (* abs3 *) apply aeq_trans with (P ([y := t2] (n_abs x t1))).
-      ** apply aeq_P in H. assumption.
-      ** apply aeq_trans with (P (n_abs z ([y := t2] (swap x z t1)))).
-         *** simpl. apply aeq_trans with (n_abs z
-                                            ({y := P t2} (swap x z (P t1)))).
-             **** apply aeq_m_subst_abs_neq.
-                  ***** symmetry; assumption.
-                  ***** apply notin_union.
-                       ****** apply notin_P; assumption.
-                       ****** apply notin_union.
-                            ******* simpl. apply notin_remove_2. apply notin_P; assumption.
-                            ******* apply notin_singleton. symmetry; assumption.
-             **** apply aeq_abs_same. apply aeq_m_subst_out. apply aeq_sym. apply aeq_swap_P.
-         *** apply aeq_P in H1. assumption.
     + apply aeq_P in H. apply aeq_P in H1. simpl in *. rewrite m_subst_app in H. apply aeq_trans with (n_app ({y := P t3} P t1) ({y := P t3} P t2)); assumption.
   - simpl. apply aeq_abs_same. assumption.
   - simpl. apply aeq_app.
@@ -312,15 +307,7 @@ Proof.
     + apply aeq_refl.
     + assumption.
 Qed.
-(** %\begin{proofbox}% The proof is by induction on the reduction [(t1 →x t2)]. The non-trivial case is when [t1] $\to_{abs3}$ [t2]. In this case, %\vspace{0.3cm}%
-
- [t1] $= \esub{(\lambda_x.t_1')}{y}{t_2'} \to_{abs3} \lambda_z.\esub{(\swap{x}{z}{t_1'})}{y}{t_2'} =$ [t2], %\vspace{0.3cm}%
-
-%\noindent% where $x \neq y$ and $z$ is a fresh variable. We proceed as follows:
-%\begin{mathpar}{\scriptsize
- \inferrule*[right={(def. $P$)}]{\inferrule*[right={$(aeq\_swap\_P)$}]{\inferrule*[right={$(\diamond)$}]{~}{\metasub{\lambda_x.(P\ t_1')}{y}{P\ t_2'} =_{\alpha}  \lambda_z.\metasub{(\swap{x}{z}{P\ t_1'})}{y}{P\ t_2'}}}{\metasub{\lambda_x.(P\ t_1')}{y}{P\ t_2'} =_{\alpha}  \lambda_z.\metasub{P\ (\swap{x}{z}{t_1'})}{y}{P\ t_2'}}} {P\ (\esub{(\lambda_x.t_1')}{y}{t_2'}) =_{\alpha} P\ (\lambda_z.\esub{(\swap{x}{z}{t_1'})}{y}{t_2'})}} 
-\end{mathpar}
-\noindent% where $(\diamond)$ is an application of Lemma [aeq_m_subst_abs_neq]. %\hfill% $\Box$ %\end{proofbox}%
+(** %\begin{proofbox}% The proof is by induction on the reduction [(t1 →x t2)]. The $\alpha$-steps at the redex are handled by Lemma [aeq_P], and the contextual cases follow from the definition of [P]. The non-trivial rule is $abs2$, i.e. $\esub{(\lambda_x.t_1')}{y}{t_2'} \to_{abs2} \lambda_x.\esub{t_1'}{y}{t_2'}$ with $x \neq y$ and $x \notin fv(t_2')$. By definition of [P], we need $\metasub{(\lambda_x.P\ t_1')}{y}{P\ t_2'} =_\alpha \lambda_x.\metasub{(P\ t_1')}{y}{P\ t_2'}$, which is Lemma [aeq_m_subst_n_abs_neq_notin], since $x \notin fv(P\ t_2')$ by Lemma [notin_P]. %\hfill% $\Box$ %\end{proofbox}%
  *)
 
 (* begin hide *)
