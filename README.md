@@ -41,8 +41,9 @@ for the λxgc-calculus of Bloo and Rose.
 ├── _RocqProject          Rocq project file (logical paths LXConfl and Metalib)
 ├── Makefile              Builds the formalization and the paper
 ├── src/                  Rocq sources
-│   ├── Zprop.v           Abstract Z and compositional Z properties modulo an arbitrary
-│   │                     equivalence, and confluence (no syntax involved)
+│   ├── Zprop.v           Abstract Z and compositional Z properties (general and collapsing
+│   │                     variants) modulo an arbitrary equivalence, confluence and its
+│   │                     equivalence with semi-confluence (no syntax involved)
 │   ├── infra_nom.v       Terms with explicit substitutions (n_sexp), swaps, free variables
 │   ├── aeq_equiv_es.v    α-equivalence and its properties (equivalence, stability under swaps)
 │   ├── msubst.v          Metasubstitution and its properties (incl. the Substitution Lemma)

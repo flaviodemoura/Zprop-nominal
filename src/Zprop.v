@@ -135,9 +135,64 @@ Proof.
     apply refltrans_composition with t1; [apply refl; apply eqv_sym; assumption | assumption].
 Qed.
 
-(** The compositional Z property modulo [eqv]: [R] is the union of [R1] and [R2], [f1] collapses [R1]-steps up to [eqv] and is reached by [R1]-reductions, [f2] is reached from the image of [f1], and [f2 # f1] has the weak Z property for [R2] with respect to [R]. *)
+(** Semi-confluence and confluence modulo [eqv] are equivalent. The proof is by induction on the first reduction, and as in the rest of this file it uses only reflexivity and symmetry of [eqv]. *)
+
+Theorem Semi_equiv_Confl: forall R, Confl R <-> SemiConfl R.
+Proof.
+  intro R. split.
+  - intros HConfl t1 t2 t3 HR Hrefl. apply HConfl with t1.
+    + apply rtrans with t2; [assumption | apply refltrans_refl].
+    + assumption.
+  - intros HSemi t1 t2 t3 Hrefl1. generalize dependent t3.
+    induction Hrefl1 as [t1 t2 Heqv | t1 t1' t2 HR Hrefl1 IH | t1 t1' t2 Heqv Hrefl1 IH].
+    + intros t3 Hrefl2. exists t3. split.
+      * apply rtrans_aeq with t1; [apply eqv_sym; assumption | assumption].
+      * apply refltrans_refl.
+    + intros t3 Hrefl2. destruct (HSemi t1 t1' t3 HR Hrefl2) as [t4 [H1 H2]].
+      destruct (IH t4 H1) as [t5 [H3 H4]]. exists t5. split.
+      * assumption.
+      * apply refltrans_composition with t4; assumption.
+    + intros t3 Hrefl2. apply IH. apply rtrans_aeq with t1; [apply eqv_sym; assumption | assumption].
+Qed.
+
+Corollary Z_prop_implies_Confl_via_SemiConfl: forall R, Z_prop R -> Confl R.
+Proof.
+  intros R H. apply Semi_equiv_Confl. apply Z_prop_implies_SemiConfl. assumption.
+Qed.
+
+(** The compositional Z property modulo [eqv] %\cite{nakazawaCompositionalConfluenceProofs2016,fmm2021}%. In its general form, [R] is the union of [R1] and [R2] and:
+- [f1] has the Z property for [R1];
+- [f2 # f1] maps [R1]-steps to [R]-reductions;
+- [f2] is reached by [R]-reductions from the image of [f1];
+- [f2 # f1] has the weak Z property for [R2] with respect to [R];
+- [f2 # f1] is compatible with [eqv]. With [eqv = eq] this condition is trivial and the definition is the one of %\cite{fmm2021}%. *)
 
 Definition f_is_weak_Z (R R': Rel A) (f: A -> A) := forall t1 t2, R t1 t2 -> (refltrans R' t2 (f t1) /\ refltrans R' (f t1) (f t2)).
+
+Definition Z_comp_gen (R: Rel A) := exists (R1 R2: Rel A) (f1 f2: A -> A),
+    (forall x y, R x y <-> (R1 !_! R2) x y) /\
+    f_is_Z R1 f1 /\
+    (forall t1 t2, R1 t1 t2 -> refltrans R ((f2 # f1) t1) ((f2 # f1) t2)) /\
+    (forall b a, a = f1 b -> refltrans R a (f2 a)) /\
+    (f_is_weak_Z R2 R (f2 # f1)) /\
+    (forall t1 t2, eqv t1 t2 -> eqv ((f2 # f1) t1) ((f2 # f1) t2)).
+
+Theorem Z_comp_gen_implies_Z_prop: forall R, Z_comp_gen R -> Z_prop R.
+Proof.
+  intros R HZ. destruct HZ as [R1 [R2 [f1 [f2 [Hunion [H1 [H2 [H3 [H4 H5]]]]]]]]].
+  exists (f2 # f1). split.
+  - intros t1 t2 HR. apply Hunion in HR. destruct HR as [HR|HR].
+    + split.
+      * apply refltrans_composition with (f1 t1).
+        ** apply refltrans_union_equiv with R1 R2; [apply Hunion |].
+           apply refltrans_union. apply H1. assumption.
+        ** apply H3 with t1. reflexivity.
+      * apply H2. assumption.
+    + apply H4. assumption.
+  - assumption.
+Qed.
+
+(** The variant used for calculi with explicit substitutions, the Z property modulo of %\cite{fmm2021}% ([Z_comp_eq] there): [f1] collapses [R1]-steps up to [eqv] and is reached by [R1]-reductions. Since [f2] is not assumed to be compatible with [eqv], the collapse is also required for [f2 # f1]. *)
 
 Definition Z_comp (R: Rel A) := exists (R1 R2: Rel A) (f1 f2: A -> A),
     (forall x y, R x y <-> (R1 !_! R2) x y) /\
@@ -147,21 +202,24 @@ Definition Z_comp (R: Rel A) := exists (R1 R2: Rel A) (f1 f2: A -> A),
     (forall b a, a = f1 b -> refltrans R a (f2 a)) /\
     (f_is_weak_Z R2 R (f2 # f1)).
 
+Lemma Z_comp_implies_Z_comp_gen: forall R, Z_comp R -> Z_comp_gen R.
+Proof.
+  intros R HZ. destruct HZ as [R1 [R2 [f1 [f2 [Hunion [H1 [H2 [H3 [H4 H5]]]]]]]]].
+  exists R1, R2, f1, f2. split; [assumption | split; [| split; [| split; [| split]]]]; try assumption.
+  - intros t1 t2 HR. split.
+    + apply refltrans_composition with (f1 t2); [apply H3 | apply refl; apply eqv_sym; apply H1; assumption].
+    + apply refl. apply H1. assumption.
+  - intros t1 t2 HR. apply refl. apply H1. assumption.
+Qed.
+
 Theorem Z_comp_implies_Z_prop: forall R, Z_comp R -> Z_prop R.
 Proof.
-  intros R HZ_comp. unfold Z_comp, Z_prop in *. destruct HZ_comp as [R1 [R2 [f1 [f2 [Hunion [H1 [H2 [H3 [H4 H5]]]]]]]]]. unfold f_is_weak_Z in H5. exists (f2 # f1). unfold comp in *. split.
-  - unfold f_is_Z. intros t1 t2 HR. split.
-    + apply Hunion in HR. destruct HR as [HR|HR].
-      * apply refltrans_composition with (f2 (f1 t2)).
-        ** apply refltrans_composition with (f1 t2).
-           *** apply refltrans_union_equiv with R1 R2; [apply Hunion | apply refltrans_union; apply H3].
-           *** apply H4 with t2. reflexivity.
-        ** apply refl. apply eqv_sym. apply H1. assumption.
-      * apply H5. assumption.
-    + apply Hunion in HR. destruct HR as [HR|HR].
-      * apply refl. apply H1. assumption.
-      * apply H5. assumption.
-  - intros t1 t2 Heqv. apply H2. assumption.
+  intros R H. apply Z_comp_gen_implies_Z_prop. apply Z_comp_implies_Z_comp_gen. assumption.
+Qed.
+
+Corollary Z_comp_gen_implies_Confl: forall R, Z_comp_gen R -> Confl R.
+Proof.
+  intros R H. apply Z_prop_implies_Confl. apply Z_comp_gen_implies_Z_prop. assumption.
 Qed.
 
 Corollary Z_comp_implies_Confl: forall R, Z_comp R -> Confl R.
@@ -181,6 +239,7 @@ Arguments f_is_Z {A} eqv R f.
 Arguments Z_prop {A} eqv R.
 Arguments f_is_weak_Z {A} eqv R R' f.
 Arguments Z_comp {A} eqv R.
+Arguments Z_comp_gen {A} eqv R.
 Arguments refltrans_refl {A eqv} eqv_refl {R}.
 Arguments refltrans_composition {A eqv R}.
 Arguments refltrans_mono {A eqv}.
@@ -190,3 +249,8 @@ Arguments Z_prop_implies_SemiConfl {A eqv}.
 Arguments Z_prop_implies_Confl {A eqv}.
 Arguments Z_comp_implies_Z_prop {A eqv}.
 Arguments Z_comp_implies_Confl {A eqv}.
+Arguments Semi_equiv_Confl {A eqv}.
+Arguments Z_prop_implies_Confl_via_SemiConfl {A eqv}.
+Arguments Z_comp_gen_implies_Z_prop {A eqv}.
+Arguments Z_comp_implies_Z_comp_gen {A eqv}.
+Arguments Z_comp_gen_implies_Confl {A eqv}.

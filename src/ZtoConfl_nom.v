@@ -26,6 +26,7 @@ Notation f_is_weak_Z := (Zprop.f_is_weak_Z aeq).
 
 Definition Z_prop_aeq (R: Rel n_sexp) := Z_prop aeq R.
 Definition Z_comp_aeq (R: Rel n_sexp) := Z_comp aeq R.
+Definition Z_comp_gen_aeq (R: Rel n_sexp) := Z_comp_gen aeq R.
 
 (* begin hide *)
 Lemma refltrans_refl {R: Rel n_sexp}: forall t, refltrans R t t.
@@ -49,6 +50,15 @@ Proof. intro R. apply Zprop.Z_prop_implies_SemiConfl; auto using aeq_refl, aeq_s
 
 Theorem Z_prop_aeq_implies_Confl: forall R, Z_prop_aeq R -> Confl R.
 Proof. intro R. apply Zprop.Z_prop_implies_Confl; auto using aeq_refl, aeq_sym. Qed.
+
+Theorem Semi_equiv_Confl_aeq: forall R, Confl R <-> SemiConfl R.
+Proof. intro R. apply Zprop.Semi_equiv_Confl; auto using aeq_refl, aeq_sym. Qed.
+
+Theorem Z_comp_gen_aeq_implies_Z_prop_aeq: forall R, Z_comp_gen_aeq R -> Z_prop_aeq R.
+Proof. intro R. apply Zprop.Z_comp_gen_implies_Z_prop; auto using aeq_refl, aeq_sym. Qed.
+
+Lemma Z_comp_aeq_implies_Z_comp_gen_aeq: forall R, Z_comp_aeq R -> Z_comp_gen_aeq R.
+Proof. intro R. apply Zprop.Z_comp_implies_Z_comp_gen; auto using aeq_refl, aeq_sym. Qed.
 
 Theorem Z_comp_aeq_implies_Z_prop_aeq: forall R, Z_comp_aeq R -> Z_prop_aeq R.
 Proof. intro R. apply Zprop.Z_comp_implies_Z_prop; auto using aeq_refl, aeq_sym. Qed.
