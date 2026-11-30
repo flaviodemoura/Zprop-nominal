@@ -76,7 +76,7 @@ $(LATEX_DIR)/coqsrclinks.tex: tools/glob2links.py $(V_FILES:.v=.glob) | $(LATEX_
 	python3 tools/glob2links.py $(SRC_DIR) $(LOGICAL) $(V_NAMES) > $@
 
 $(LATEX_DIR)/coqsrcbase.tex: FORCE | $(LATEX_DIR)
-	@echo '\newcommand{\coqsrcbase}{$(REPO_URL)/blob/$(REV)/$(SRC_DIR)/}' > $@.tmp
+	@printf '%s\n' '\newcommand{\coqsrcbase}{$(REPO_URL)/blob/$(REV)/$(SRC_DIR)/}' > $@.tmp
 	@cmp -s $@.tmp $@ && rm $@.tmp || mv $@.tmp $@
 	@git diff --quiet HEAD -- $(SRC_DIR) || echo "Warning: $(SRC_DIR) has uncommitted changes; links point to $(REV)"
 
