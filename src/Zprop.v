@@ -162,7 +162,7 @@ Qed.
 
 (** The compositional Z property modulo [eqv] %\cite{nakazawaCompositionalConfluenceProofs2016,fmm2021}%. In its general form, [R] is the union of [R1] and [R2] and:
 - [f1] has the Z property for [R1];
-- [f2 # f1] maps [R1]-steps to [R]-reductions;
+- [f2 # f1] maps [R1]-steps to [R]-reductions%\footnote{Condition (b) of Theorem 2.3 in \cite{nakazawaCompositionalConfluenceProofs2016} reads ``$a \to_1 b$ implies $f_2(a) \tto f_2(b)$''. This is stronger than needed, and the proof of Corollary 2.4 there only establishes $f_2(f_1(a)) \tto f_2(f_1(b))$, so we believe the intended condition is the latter, which is the one we use.}%;
 - [f2] is reached by [R]-reductions from the image of [f1];
 - [f2 # f1] has the weak Z property for [R2] with respect to [R];
 - [f2 # f1] is compatible with [eqv]. With [eqv = eq] this condition is trivial and the definition is the one of %\cite{fmm2021}%. *)
@@ -171,7 +171,7 @@ Definition f_is_weak_Z (R R': Rel A) (f: A -> A) := forall t1 t2, R t1 t2 -> (re
 
 Definition Z_comp_gen (R: Rel A) := exists (R1 R2: Rel A) (f1 f2: A -> A),
     (forall x y, R x y <-> (R1 !_! R2) x y) /\
-    f_is_Z R1 f1 /\
+    (f_is_Z R1 f1) /\
     (forall t1 t2, R1 t1 t2 -> refltrans R ((f2 # f1) t1) ((f2 # f1) t2)) /\
     (forall b a, a = f1 b -> refltrans R a (f2 a)) /\
     (f_is_weak_Z R2 R (f2 # f1)) /\
